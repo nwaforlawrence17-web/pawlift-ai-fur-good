@@ -225,6 +225,9 @@ def train_and_export_onnx(
     synthetic_fallback: bool = False,
     epochs: int = 3,
     use_pretrained_backbone: bool = True,
+    max_samples: int = 2000,
+    adoption_dir: Path | None = None,
+    non_pet_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Train MobileNetV3-Small multi-task model, export ONNX, and INT8-quantize."""
     import onnxruntime as ort
@@ -266,8 +269,18 @@ def train_and_export_onnx(
             return score_0_100.squeeze(-1), flag_logits, embedding, species_logits
 
     x_np, y_score_np, y_flags_np, y_species_np, data_source = load_pawpularity_samples(
-        data_dir=data_dir, synthetic_fallback=synthetic_fallback
+        data_dir=data_dir,
+        synthetic_fallback=synthetic_fallback,
+        max_samples=max_samples,
+        adoption_dir=adoption_dir,
+        non_pet_dir=non_pet_dir,
     )
+
+    perm = np.random.default_rng(42).permutation(len(x_np))
+    x_np = x_np[perm]
+    y_score_np = y_score_np[perm]
+    y_flags_np = y_flags_np[perm]
+    y_species_np = y_species_np[perm]
 
     n_val = max(32, int(0.2 * len(x_np)))
     x_tr, x_va = x_np[:-n_val], x_np[-n_val:]
