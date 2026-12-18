@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-8" x-data="rescuerSubmitApp()">
+  <div class="mb-5 sm:mb-7">
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 dark:border dark:border-emerald-400/35 text-emerald-800 dark:text-emerald-300 px-3 py-1 text-xs font-semibold mb-2.5 sm:mb-3">
+      Rescuer Intake · Instant Care &amp; Adoption Assessment
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white dark:neon-text-glow tracking-tight">
+      Zero-Effort Rescuer Intake Portal
+    </h1>
+    <p class="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+      Enter basic pet details and upload a photo to estimate 30-day adoption odds, itemize high-impact care bounties, and protect donors from duplicate fundraising appeals.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Intake Form -->
+    <div class="lg:col-span-7 bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <form @submit.prevent="submitIntake()" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Pet Name *</label>
+            <input type="text" x-model="form.name" required maxlength="100" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Shelter *</label>
+            <select x-model="form.shelter_id" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm">
+              {% for s in shelters %}
+              <option value="{{ s.id }}">{{ s.name }} ({{ s.city }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Species</label>
+            <select x-model="form.species" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm">
+              <option value="1">Dog</option>
+              <option value="2">Cat</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Age (Mos)</label>
+            <input type="number" min="0" max="360" x-model.number="form.age_months" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Breed</label>
+            <input type="text" x-model="form.breed1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Coat Color</label>
+            <select x-model="form.color1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm">
+              <option value="Brown">Brown</option>
+              <option value="Black">Black</option>
+              <option value="Golden">Golden</option>
+              <option value="White">White</option>
+              <option value="Gray">Gray</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Vaccinated</label>
+            <select x-model="form.vaccinated" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-xs sm:text-sm">
+              <option value="2">No</option>
+              <option value="1">Yes</option>
+              <option value="3">Not Sure</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Dewormed</label>
+            <select x-model="form.dewormed" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-xs sm:text-sm">
+              <option value="2">No</option>
+              <option value="1">Yes</option>
+              <option value="3">Not Sure</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Sterilized</label>
+            <select x-model="form.sterilized" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-xs sm:text-sm">
+              <option value="2">No</option>
+              <option value="1">Yes</option>
+              <option value="3">Not Sure</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Health</label>
+            <select x-model="form.health" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-xs sm:text-sm">
+              <option value="1">Healthy</option>
+              <option value="2">Minor Injury</option>
+              <option value="3">Serious Injury</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Appeal Description</label>
+          <textarea x-model="form.description" rows="3" maxlength="5000" placeholder="Share temperament, rescue story, and care needs..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Pet Photo (JPEG, PNG, WEBP · Auto-compressed to 1024px JPEG) *</label>
+          <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+            <input type="file" accept="image/*" @change="onFile($event)" class="block w-full text-xs sm:text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 dark:file:bg-emerald-500/20 file:text-emerald-700 dark:file:text-emerald-300" />
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <label class="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-emerald-400/40 px-3 py-2 text-xs font-bold text-slate-700 dark:text-emerald-300 cursor-pointer">
+                <input type="file" accept="image/*" capture="environment" @change="onFile($event)" class="sr-only" />
+                <span>📷 Take Photo</span>
+              </label>
+              <button type="button" @click="openLiveCamera()" class="rounded-xl border border-slate-300 dark:border-cyan-400/40 px-3 py-2 text-xs font-bold text-slate-700 dark:text-cyan-300">
+                🎥 Live Cam
+              </button>
+              <button type="button" @click="useSamplePhoto()" class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+                Use Sample
+              </button>
+            </div>
+          </div>
+          <p x-show="photoNote" x-cloak class="text-[11px] font-semibold text-emerald-700 dark:text-cyan-300 mt-1.5" x-text="photoNote"></p>
+        </div>
+
+        <input type="text" x-model="honeypot" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+        <div x-show="errorMsg" x-cloak class="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 px-4 py-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200 font-medium" x-text="errorMsg"></div>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="button" @click="previewUplift()" :disabled="loading" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+            ⚡ Preview ML Uplift
+          </button>
+          <button type="submit" :disabled="loading || !selectedFile" class="flex-1 rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta px-5 py-2.5 text-sm font-bold text-white dark:text-slate-950 disabled:opacity-50">
+            <span x-show="!loading">🚀 Submit Rescue &amp; Generate Bounties</span>
+            <span x-show="loading" x-cloak>Running ONNX + Quarantine Check...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right Column: Live Preview / Result / Quarantine Alert -->
+    <div class="lg:col-span-5 space-y-5">
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white mb-2">Live ML &amp; Anti-Abuse Output</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+          Click <strong>Preview ML Uplift</strong> anytime or submit with a photo to inspect generated bounties and duplicate quarantine status.
+        </p>
+
+        <template x-if="previewResult && !submitResult">
+          <div class="space-y-3">
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3">
+              <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Predicted 30-Day Adoption Odds</div>
+              <div class="text-lg font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5"
+                x-text="`${Math.round(previewResult.baseline_adoption_prob * 100)}% → ${Math.round(previewResult.projected_combined_prob * 100)}%`">
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5" x-text="`LightGBM inference: ${previewResult.inference_ms} ms`"></div>
+            </div>
+            <template x-for="b in previewResult.bounties" :key="b.bounty_type">
+              <div class="rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 p-3 text-xs">
+                <div class="font-bold text-slate-900 dark:text-white flex justify-between">
+                  <span x-text="b.title"></span>
+                  <span class="text-emerald-700 dark:text-emerald-400" x-text="`$${b.cost_usd.toFixed(0)} (+${Math.round(b.delta_prob * 100)}%)`"></span>
+                </div>
+                <p class="text-slate-600 dark:text-slate-300 mt-1" x-text="b.explanation_text"></p>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <template x-if="submitResult">
+          <div class="space-y-3">
+            <div
+              class="rounded-xl border p-4 text-xs sm:text-sm"
+              :class="submitResult.quarantined ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-500/50 text-rose-900 dark:text-rose-200' : 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-400/50 text-emerald-900 dark:text-emerald-200'"
+            >
+              <div class="font-extrabold text-base mb-1" x-text="submitResult.quarantined ? '🛡️ Quarantined Duplicate Appeal' : '✅ Listing Activated on Uplift Feed'"></div>
+              <div x-show="submitResult.quarantined" x-text="submitResult.quarantine_reason"></div>
+              <div x-show="!submitResult.quarantined">
+                PawScore: <strong x-text="Math.round(submitResult.pawpularity_score)"></strong>/100 ·
+                Odds: <strong x-text="`${Math.round(submitResult.baseline_adoption_prob * 100)}% → ${Math.round(submitResult.projected_adoption_prob * 100)}%`"></strong>
+              </div>
+            </div>
+
+            <template x-for="b in submitResult.bounties" :key="b.bounty_type">
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs">
+                <div class="font-bold text-slate-900 dark:text-white flex justify-between">
+                  <span x-text="b.title"></span>
+                  <span class="text-emerald-700 dark:text-emerald-400" x-text="`$${b.cost_usd.toFixed(0)} · +${Math.round(b.delta_prob * 100)}%`"></span>
+                </div>
+                <p class="text-slate-600 dark:text-slate-300 mt-1" x-text="b.explanation_text"></p>
+              </div>
+            </template>
+
+            <a x-show="!submitResult.quarantined" href="/" class="block text-center rounded-xl bg-slate-900 dark:bg-cyan-500 py-2.5 text-xs font-bold text-white dark:text-slate-950">
+              View Live on Uplift Feed →
+            </a>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function rescuerSubmitApp() {
+  return {
+    form: {
+      name: "Bintang",
+      shelter_id: "{{ shelters[0].id if shelters else '' }}",
+      species: "1",
+      age_months: 14,
+      breed1: "Malaysian Mixed Breed",
+      color1: "Brown",
+      vaccinated: "2",
+      dewormed: "2",
+      sterilized: "2",
+      health: "1",
+      description: "Gentle street rescue near Ipoh market, playful with caretakers and eager for a family.",
+    },
+    selectedFile: null,
+    photoNote: "",
+    honeypot: "",
+    loading: false,
+    errorMsg: "",
+    previewResult: null,
+    submitResult: null,
+
+    async onFile(event) {
+      this.errorMsg = "";
+      this.photoNote = "";
+      const f = event.target?.files?.[0];
+      if (!f) return;
+      await this._loadPhotoFile(f);
+    },
+
+    openLiveCamera() {
+      this.errorMsg = "";
+      window.PawLiftCamera.openSnapshotModal({
+        onCapture: async (file) => {
+          await this._loadPhotoFile(file);
+        },
+        onError: (msg) => {
+          this.errorMsg = msg;
+        },
+      });
+    },
+
+    async _loadPhotoFile(f) {
+      if (window.PawLiftMedia && typeof window.PawLiftMedia.preparePhotoForUpload === "function") {
+        const prepared = await window.PawLiftMedia.preparePhotoForUpload(f, {
+          maxEdge: 1024,
+          quality: 0.85,
+        });
+        if (!prepared.ok) {
+          this.errorMsg = prepared.error || "Could not prepare photo.";
+          this.selectedFile = null;
+          return;
+        }
+        this.selectedFile = prepared.file;
+        this.photoNote = prepared.note || "";
+      } else {
+        if (f.size > 5 * 1024 * 1024) {
+          this.errorMsg = "File exceeds 5 MB limit.";
+          this.selectedFile = null;
+          return;
+        }
+        this.selectedFile = f;
+      }
+    },
+
+    async useSamplePhoto() {
+      this.errorMsg = "";
+      this.photoNote = "";
+      const res = await fetch("/static/seed/dog-03.jpg", { cache: "no-store" });
+      if (!res.ok) {
+        this.errorMsg = "Could not load sample photo.";
+        return;
+      }
+      const blob = await res.blob();
+      const sampleFile = new File([blob], "sample-rescue.jpg", { type: "image/jpeg" });
+      if (window.PawLiftMedia && typeof window.PawLiftMedia.preparePhotoForUpload === "function") {
+        const prepared = await window.PawLiftMedia.preparePhotoForUpload(sampleFile, {
+          maxEdge: 1024,
+          quality: 0.85,
+        });
+        if (prepared.ok) {
+          this.selectedFile = prepared.file;
+          this.photoNote = prepared.note || "";
+          return;
+        }
+      }
+      this.selectedFile = sampleFile;
+    },
+
+    async previewUplift() {
+      this.loading = true;
+      this.errorMsg = "";
+      try {
+        const res = await fetch("/api/predict-uplift", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            Type: Number(this.form.species),
+            Age: Number(this.form.age_months),
+            Vaccinated: Number(this.form.vaccinated),
+            Dewormed: Number(this.form.dewormed),
+            Sterilized: Number(this.form.sterilized),
+            Health: Number(this.form.health),
+            PhotoAmt: 1,
+            Description: this.form.description || "",
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.errorMsg = data.detail || "Validation error.";
+          return;
+        }
+        this.previewResult = data;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async submitIntake() {
+      if (!this.selectedFile) return;
+      this.loading = true;
+      this.errorMsg = "";
+      this.submitResult = null;
+      try {
+        const pow = await window.PawLiftSecurity.solvePowChallenge();
+        const fd = new FormData();
+        fd.append("name", this.form.name);
+        if (this.form.shelter_id) fd.append("shelter_id", this.form.shelter_id);
+        fd.append("species", this.form.species);
+        fd.append("age_months", String(this.form.age_months));
+        fd.append("breed1", this.form.breed1);
+        fd.append("color1", this.form.color1);
+        fd.append("vaccinated", this.form.vaccinated);
+        fd.append("dewormed", this.form.dewormed);
+        fd.append("sterilized", this.form.sterilized);
+        fd.append("health", this.form.health);
+        fd.append("description", this.form.description);
+        fd.append("pow_challenge", pow.pow_challenge);
+        fd.append("pow_nonce", pow.pow_nonce);
+        fd.append("pow_signature", pow.pow_signature);
+        if (this.honeypot) fd.append("hp_website", this.honeypot);
+        fd.append("file", this.selectedFile);
+
+        const res = await fetch("/api/rescuer/submit", {
+          method: "POST",
+          headers: { "X-Device-Fingerprint": window.PawLiftSecurity.getDeviceFingerprint() },
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.errorMsg = data.detail || "Submission error.";
+          return;
+        }
+        this.submitResult = data;
+        if (!data.quarantined) window.PawLiftFX?.celebrate();
+      } catch (_err) {
+        this.errorMsg = "Network error submitting rescue.";
+      } finally {
+        this.loading = false;
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

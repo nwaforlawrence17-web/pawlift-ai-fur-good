@@ -1,0 +1,110 @@
+{
+  "sample_pet": {
+    "Type": 1,
+    "Age": 18,
+    "Breed1": 307,
+    "Breed2": 0,
+    "Gender": 1,
+    "Color1": 1,
+    "Color2": 0,
+    "Color3": 0,
+    "MaturitySize": 2,
+    "FurLength": 1,
+    "Vaccinated": 2,
+    "Dewormed": 2,
+    "Sterilized": 2,
+    "Health": 1,
+    "Quantity": 1,
+    "Fee": 0,
+    "VideoAmt": 0,
+    "PhotoAmt": 1,
+    "Description": "Gentle black mixed-breed rescue waiting in Klang Valley.",
+    "photo_quality_proxy": 0.42
+  },
+  "expected_uplift": {
+    "baseline_adoption_prob": 0.269335,
+    "projected_combined_prob": 0.882285,
+    "total_bundle_cost_cents": 1400,
+    "bounties": [
+      {
+        "bounty_type": "photo_retake",
+        "title": "Clear-Eye Studio Photo Retake",
+        "cost_cents": 300,
+        "cost_usd": 3.0,
+        "predicted_prob_before": 0.269335,
+        "predicted_prob_after": 0.447077,
+        "delta_prob": 0.177742,
+        "lift_per_dollar": 0.059247,
+        "explanation_text": "Adding clear daylight eye-level photos raises predicted 30-day adoption odds from 26.9% to 44.7% (+17.8 pts for $3.00)."
+      },
+      {
+        "bounty_type": "vaccination",
+        "title": "Core Vaccine Pack",
+        "cost_cents": 600,
+        "cost_usd": 6.0,
+        "predicted_prob_before": 0.269335,
+        "predicted_prob_after": 0.375351,
+        "delta_prob": 0.106016,
+        "lift_per_dollar": 0.017669,
+        "explanation_text": "Completing core vaccinations raises predicted 30-day adoption odds from 26.9% to 37.5% (+10.6 pts for $6.00)."
+      },
+      {
+        "bounty_type": "deworming",
+        "title": "Deworming & Flea Course",
+        "cost_cents": 500,
+        "cost_usd": 5.0,
+        "predicted_prob_before": 0.269335,
+        "predicted_prob_after": 0.355497,
+        "delta_prob": 0.086162,
+        "lift_per_dollar": 0.017232,
+        "explanation_text": "Verified deworming treatment increases predicted 30-day adoption odds from 26.9% to 35.5% (+8.6 pts for $5.00)."
+      },
+      {
+        "bounty_type": "sterilization",
+        "title": "Spay / Neuter Voucher",
+        "cost_cents": 1500,
+        "cost_usd": 15.0,
+        "predicted_prob_before": 0.269335,
+        "predicted_prob_after": 0.471935,
+        "delta_prob": 0.2026,
+        "lift_per_dollar": 0.013507,
+        "explanation_text": "Pre-adoption sterilization increases predicted 30-day adoption odds from 26.9% to 47.2% (+20.3 pts for $15.00)."
+      }
+    ]
+  },
+  "test_image_rgb": [
+    110,
+    130,
+    145
+  ],
+  "expected_pawpularity": 47.21365737915039,
+  "expected_flag_logits": [
+    -0.1651659458875656,
+    -0.17973941564559937,
+    0.12144554406404495,
+    -0.015787921845912933,
+    -0.08015406131744385,
+    -0.16395148634910583,
+    -0.17488159239292145,
+    -0.13966238498687744,
+    -0.035219207406044006,
+    -0.0206457432359457,
+    0.07165287435054779,
+    0.02671802043914795
+  ],
+  "expected_embedding_head8": [
+    -0.014324522577226162,
+    -0.03760187327861786,
+    0.10922448337078094,
+    0.06446035206317902,
+    -0.005371695850044489,
+    0.03043960966169834,
+    0.09131883084774017,
+    -0.09669052809476852
+  ],
+  "expected_species_logits": [
+    0.08610092848539352,
+    -0.23085030913352966,
+    -0.16346697509288788
+  ]
+}

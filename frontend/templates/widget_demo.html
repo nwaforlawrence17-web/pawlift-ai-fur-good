@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-8" x-data="widgetDemoApp()">
+  <div class="mb-5 sm:mb-7">
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-300 px-3 py-1 text-xs font-semibold mb-3">
+      Partner Integration · 1-Line Drop-In Script (Shadow DOM Isolated)
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white dark:neon-text-glow tracking-tight">
+      Mock PetFinder.my Listing + 1-Line Widget
+    </h1>
+    <p class="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+      Demonstrates how any existing PetFinder.my listing page embeds PawLift’s counterfactual micro-bounty widget with a single script tag.
+    </p>
+  </div>
+
+  <!-- Copyable 1-Line Embed Snippet -->
+  <div class="bg-slate-900 dark:bg-slate-950 border border-slate-700 dark:border-cyan-500/35 rounded-2xl p-4 sm:p-5 mb-8 text-slate-100">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">1-Line Partner Embed Snippet</span>
+      <select
+        x-model="selectedRef"
+        @change="remountWidget()"
+        class="rounded-lg bg-slate-800 border border-slate-600 text-xs font-semibold text-white px-3 py-1.5"
+      >
+        {% for p in sample_pets %}
+        <option value="{{ p.ref }}">{{ p.ref }} — {{ p.name }} ({{ p.breed1 }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <code class="block text-xs sm:text-sm text-cyan-300 font-mono overflow-x-auto py-1"
+      x-text="`<script src=&quot;/embed/pawlift-widget.js&quot; data-pet-id=&quot;${selectedRef}&quot;></script>`">
+    </code>
+  </div>
+
+  <!-- Simulated Host Listing Page -->
+  <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8">
+    <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+      Simulated External Host Listing Page (PetFinder.my Style Mock — No External Scraping)
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+      <div class="md:col-span-5">
+        <img :src="activePet().photo_url" :alt="activePet().name" class="w-full h-64 object-cover rounded-2xl border border-slate-200 dark:border-slate-700" />
+      </div>
+      <div class="md:col-span-7 space-y-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white" x-text="activePet().name"></h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400" x-text="`${activePet().breed1} · ${activePet().age_months} months old`"></p>
+        </div>
+        <p class="text-sm text-slate-700 dark:text-slate-300" x-text="activePet().description"></p>
+
+        <!-- Embedded PawLift 1-Line Widget Mount Point -->
+        <div class="pt-2">
+          <div x-ref="widgetHost"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/embed/pawlift-widget.js"></script>
+<script>
+const DEMO_PETS = {{ sample_pets | tojson }};
+function widgetDemoApp() {
+  return {
+    pets: DEMO_PETS,
+    selectedRef: DEMO_PETS.length ? DEMO_PETS[0].ref : "SYNTH-PET-001",
+    init() {
+      this.$nextTick(() => this.remountWidget());
+    },
+    activePet() {
+      return this.pets.find((p) => p.ref === this.selectedRef) || {
+        ref: "SYNTH-PET-001",
+        name: "Kopi",
+        breed1: "Malaysian Mixed Breed",
+        age_months: 12,
+        photo_url: "/static/seed/dog-01.jpg",
+        description: "Friendly rescue waiting for a loving home.",
+      };
+    },
+    remountWidget() {
+      if (window.PawLiftWidget && this.$refs.widgetHost) {
+        window.PawLiftWidget.mount(this.$refs.widgetHost, this.selectedRef);
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

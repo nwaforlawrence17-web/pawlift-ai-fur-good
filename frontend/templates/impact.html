@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-8" x-data="impactApp()">
+  <div class="mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-cyan-100 dark:bg-cyan-500/15 border border-cyan-300 dark:border-cyan-400/40 text-cyan-900 dark:text-cyan-300 px-3 py-1 text-xs font-semibold mb-2.5 sm:mb-3">
+        Reviewer Telemetry · Live Double-Entry Ledger &amp; CPU Unit Economics
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white dark:neon-text-glow tracking-tight">
+        Impact Ledger &amp; Operating Economics
+      </h1>
+      <p class="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+        Real-time PostgreSQL accounting reconciliation, blocked bot/duplicate telemetry, and live CPU operating cost per 1,000 monthly active users.
+      </p>
+    </div>
+    <button type="button" @click="loadTelemetry()" class="rounded-xl border border-slate-300 dark:border-cyan-400/40 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-cyan-300 shrink-0">
+      🔄 Refresh Live Telemetry
+    </button>
+  </div>
+
+  <div x-show="telemetry" x-cloak class="space-y-7">
+    <!-- Top Financial & Margin KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Net Shelter Payouts</div>
+        <div class="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1"
+          x-text="`$${((telemetry?.total_net_shelter_payout_cents || 0) / 100).toFixed(2)}`">
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" x-text="`${telemetry?.total_pledges_count || 0} simulated pledges`"></div>
+      </div>
+
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Modeled Gateway Fees</div>
+        <div class="text-2xl font-black text-slate-900 dark:text-white mt-1"
+          x-text="`$${((telemetry?.total_gateway_fees_cents || 0) / 100).toFixed(2)}`">
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Stripe 2.9% + $0.30 modeled</div>
+      </div>
+
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Operating Cost / 1k MAU</div>
+        <div class="text-2xl font-black text-cyan-700 dark:text-cyan-400 mt-1"
+          x-text="`$${(telemetry?.cost_per_1000_mau_usd || 3.19).toFixed(2)}/mo`">
+        </div>
+        <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">$0.00 AI API · $0.00 Canvas Gen</div>
+      </div>
+
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Blocked Bot &amp; Dup Events</div>
+        <div class="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1" x-text="telemetry?.abuse_events_total || 0"></div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" x-text="`${telemetry?.quarantined_pets_count || 0} duplicates quarantined`"></div>
+      </div>
+    </div>
+
+    <!-- Double-Entry Reconciliation & Live Server Budget -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 bg-white neon-panel rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white">ACID Double-Entry Reconciliation</h2>
+          <span
+            class="rounded-full px-2.5 py-0.5 text-xs font-bold"
+            :class="telemetry?.ledger_balanced ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 text-rose-800'"
+            x-text="telemetry?.ledger_balanced ? '✓ BALANCED (DEBIT == CREDIT)' : 'IMBALANCE'"
+          ></span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300 pt-2">
+          <div>Total Gross Donor Charges:</div>
+          <div class="text-right font-bold" x-text="`$${((telemetry?.total_gross_cents || 0) / 100).toFixed(2)}`"></div>
+          <div>Total Sponsor Pool Matches:</div>
+          <div class="text-right font-bold text-amber-600 dark:text-amber-300" x-text="`$${((telemetry?.total_sponsor_matches_cents || 0) / 100).toFixed(2)}`"></div>
+          <div>Modeled Gateway Fees:</div>
+          <div class="text-right font-bold" x-text="`$${((telemetry?.total_gateway_fees_cents || 0) / 100).toFixed(2)}`"></div>
+          <div>Platform Ops Reserve (CareCard 20%):</div>
+          <div class="text-right font-bold" x-text="`$${((telemetry?.total_platform_ops_cents || 0) / 100).toFixed(2)}`"></div>
+          <div class="font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-slate-800">Journal Debits == Credits:</div>
+          <div class="text-right font-bold text-emerald-700 dark:text-emerald-400 pt-1 border-t border-slate-200 dark:border-slate-800"
+            x-text="`$${((telemetry?.ledger_debit_sum_cents || 0) / 100).toFixed(2)} == $${((telemetry?.ledger_credit_sum_cents || 0) / 100).toFixed(2)}`">
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 bg-white neon-panel rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Live CPU Container &amp; Cost Telemetry</h2>
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300 pt-2">
+          <div>Live Process RSS RAM:</div>
+          <div class="text-right font-bold text-cyan-700 dark:text-cyan-300" x-text="`${telemetry?.memory_rss_mb} / ${telemetry?.memory_ceiling_mb} MB`"></div>
+          <div>INT8 ONNX Vision p50 Latency:</div>
+          <div class="text-right font-bold" x-text="`${telemetry?.cpu_vision_p50_ms} ms`"></div>
+          <div>Compute Hosting (Fly.io 512MB + Neon Free):</div>
+          <div class="text-right font-bold" x-text="`$${(telemetry?.monthly_hosting_cost_usd || 3.19).toFixed(2)} / mo`"></div>
+          <div>External LLM / Vision API Cost:</div>
+          <div class="text-right font-bold text-emerald-700 dark:text-emerald-400">$0.00 / mo</div>
+          <div class="font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-slate-800">Active / Funded Bounties:</div>
+          <div class="text-right font-bold pt-1 border-t border-slate-200 dark:border-slate-800" x-text="`${telemetry?.open_bounties_count} open · ${telemetry?.funded_bounties_count} funded`"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sponsor Pools & Anti-Abuse Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white neon-panel rounded-2xl border border-slate-200 p-5 sm:p-6">
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white mb-4">Simulated Sponsor Pools (Daily Cap Protected)</h2>
+        <div class="space-y-3">
+          <template x-for="pool in (telemetry?.sponsor_pools || [])" :key="pool.id">
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/75 p-3.5 text-xs">
+              <div class="flex justify-between font-bold text-slate-900 dark:text-white">
+                <span x-text="pool.sponsor_name"></span>
+                <span class="text-amber-700 dark:text-amber-300" x-text="`Remaining: $${(pool.remaining_budget_cents / 100).toFixed(2)}`"></span>
+              </div>
+              <div class="text-slate-500 dark:text-slate-400 mt-0.5" x-text="`${pool.campaign_title} · Daily Spent: $${(pool.daily_spent_cents / 100).toFixed(2)} / $${(pool.daily_cap_cents / 100).toFixed(2)}`"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white neon-panel rounded-2xl border border-slate-200 p-5 sm:p-6">
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white mb-4">Anti-Abuse Guardrail Log Counts</h2>
+        <div class="space-y-2 text-xs">
+          <template x-for="[etype, cnt] in Object.entries(telemetry?.abuse_events_by_type || {})" :key="etype">
+            <div class="flex justify-between rounded-lg bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 px-3 py-2">
+              <span class="font-mono text-slate-700 dark:text-slate-300" x-text="etype"></span>
+              <span class="font-bold text-rose-600 dark:text-rose-400" x-text="cnt"></span>
+            </div>
+          </template>
+          <div x-show="Object.keys(telemetry?.abuse_events_by_type || {}).length === 0" class="text-slate-500 dark:text-slate-400">
+            No blocked abuse events recorded yet.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Committed Simulated Pledges -->
+    <div class="bg-white neon-panel rounded-2xl border border-slate-200 p-5 sm:p-6 overflow-x-auto">
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white mb-4">Recent Simulated Ledger Receipts</h2>
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase">
+          <tr>
+            <th class="py-2 pr-3">Receipt</th>
+            <th class="py-2 pr-3">Source</th>
+            <th class="py-2 pr-3">Pet / Shelter</th>
+            <th class="py-2 pr-3 text-right">Gross</th>
+            <th class="py-2 pr-3 text-right">Fee</th>
+            <th class="py-2 pr-3 text-right">Match</th>
+            <th class="py-2 text-right">Net Payout</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <template x-for="row in (telemetry?.recent_pledges || [])" :key="row.receipt_code">
+            <tr>
+              <td class="py-2.5 pr-3 font-mono font-bold text-slate-900 dark:text-white" x-text="row.receipt_code"></td>
+              <td class="py-2.5 pr-3 text-slate-600 dark:text-slate-300" x-text="row.pledge_source"></td>
+              <td class="py-2.5 pr-3 text-slate-600 dark:text-slate-300" x-text="`${row.pet_name} · ${row.shelter_name}`"></td>
+              <td class="py-2.5 pr-3 text-right" x-text="`$${(row.gross_amount_cents / 100).toFixed(2)}`"></td>
+              <td class="py-2.5 pr-3 text-right" x-text="`$${(row.simulated_gateway_fee_cents / 100).toFixed(2)}`"></td>
+              <td class="py-2.5 pr-3 text-right text-amber-600 dark:text-amber-300" x-text="`$${(row.sponsor_match_amount_cents / 100).toFixed(2)}`"></td>
+              <td class="py-2.5 text-right font-bold text-emerald-700 dark:text-emerald-400" x-text="`$${(row.net_shelter_payout_cents / 100).toFixed(2)}`"></td>
+            </tr>
+          </template>
+          <tr x-show="(telemetry?.recent_pledges || []).length === 0">
+            <td colspan="7" class="py-4 text-center text-slate-500 dark:text-slate-400">No simulated pledges committed yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function impactApp() {
+  return {
+    telemetry: null,
+    async init() {
+      await this.loadTelemetry();
+    },
+    async loadTelemetry() {
+      const res = await fetch("/api/impact/telemetry");
+      if (res.ok) this.telemetry = await res.json();
+    },
+  };
+}
+</script>
+{% endblock %}

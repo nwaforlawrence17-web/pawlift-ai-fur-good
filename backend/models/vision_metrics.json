@@ -1,0 +1,12 @@
+{
+  "data_source": "synthetic_kaggle_distribution",
+  "num_train": 384,
+  "num_val": 96,
+  "fp32_onnx_mb": 3.836,
+  "int8_onnx_mb": 1.167,
+  "val_rmse_int8": 19.7057,
+  "fp32_vs_int8_mae_delta": 0.0,
+  "species_val_acc_int8": 0.375,
+  "single_image_p50_ms": 4.55,
+  "val_batch_ms": 362.68
+}

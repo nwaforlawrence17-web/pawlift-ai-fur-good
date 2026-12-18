@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-8" x-data="careCardApp()">
+  <div class="mb-5 sm:mb-7">
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 text-amber-900 dark:text-amber-300 px-3 py-1 text-xs font-semibold mb-3">
+      Premium Utility · 80% of Net Proceeds ($2.09 / $3.00) Routed to Your Shelter Twin
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white dark:neon-text-glow tracking-tight">
+      CareCard HD Kit &amp; QR Lost-Pet Emergency Profile
+    </h1>
+    <p class="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+      Unlock a downloadable HD Collector + QR Lost-Pet Emergency Card and an itemized annual vet/care budget tailored to your pet's species, size, and age.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Pet Profile & Annual Vet Budget Estimator -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">1. Customize Your Pet's Emergency &amp; Budget Profile</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Pet Name</label>
+            <input type="text" x-model="petName" @input="redrawCanvas()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Emergency Phone</label>
+            <input type="text" x-model="emergencyPhone" @input="redrawCanvas()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Species</label>
+            <select x-model.number="species" @change="refreshEstimate()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-sm">
+              <option value="1">Dog</option>
+              <option value="2">Cat</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Age (Mos)</label>
+            <input type="number" min="0" max="360" x-model.number="ageMonths" @change="refreshEstimate()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Size Tier</label>
+            <select x-model.number="maturitySize" @change="refreshEstimate()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-sm">
+              <option value="1">Small</option>
+              <option value="2">Medium</option>
+              <option value="3">Large</option>
+              <option value="4">Extra Large</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Vaccinated</label>
+            <select x-model.number="vaccinated" @change="refreshEstimate()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-2.5 py-2 text-sm">
+              <option value="1">Yes</option>
+              <option value="2">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Breed</label>
+            <input type="text" x-model="breed" @change="refreshEstimate()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Shelter Twin Recipient (80% Net)</label>
+            <select x-model="selectedTwinId" @change="redrawCanvas()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm">
+              {% for t in shelter_twins %}
+              <option value="{{ t.id }}">{{ t.name }} ({{ t.breed1 }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">QR Medical &amp; Allergy Notes</label>
+          <input type="text" x-model="medicalNotes" @input="redrawCanvas()" maxlength="120" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Annual Vet & Care Budget Breakdown -->
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6" x-show="estimate">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400" x-text="`${estimate?.species_label} · ${estimate?.life_stage}`"></div>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Annual Care &amp; Vet Budget</h3>
+          </div>
+          <div class="text-right">
+            <div class="text-2xl font-black text-emerald-700 dark:text-cyan-400" x-text="`$${(estimate?.total_annual_usd || 0).toFixed(0)}/yr`"></div>
+            <div class="text-xs text-slate-500 dark:text-slate-400" x-text="`~$${(estimate?.monthly_avg_usd || 0).toFixed(0)}/mo`"></div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <template x-for="item in (estimate?.line_items || [])" :key="item.category">
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-950/75 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5">
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                <span x-text="item.category"></span>
+                <span class="text-emerald-700 dark:text-emerald-400" x-text="`$${item.annual_usd.toFixed(0)}`"></span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="item.notes"></p>
+            </div>
+          </template>
+        </div>
+        <p class="mt-3 text-xs text-slate-600 dark:text-slate-300 italic" x-text="estimate?.senior_risk_note"></p>
+      </div>
+    </div>
+
+    <!-- Right Column: HD QR Canvas Preview + $3.00 Simulated Checkout -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="bg-white neon-amber-panel rounded-2xl border-2 border-amber-300 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 px-3 py-1 text-xs font-bold text-amber-900 dark:text-amber-300">
+            Simulated Sandbox (No Real Charge)
+          </span>
+          <button
+            type="button"
+            x-show="unlocked"
+            x-cloak
+            @click="downloadKit()"
+            class="rounded-xl bg-slate-900 dark:bg-cyan-500 px-4 py-2 text-xs font-bold text-white dark:text-slate-950"
+          >
+            ⬇ Download HD CareCard + QR PNG
+          </button>
+        </div>
+
+        <div class="flex justify-center bg-slate-100 dark:bg-slate-950 rounded-xl p-3">
+          <canvas x-ref="careCanvas" class="w-full max-w-[380px] h-auto rounded-xl shadow-md"></canvas>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-3.5 text-xs space-y-1 text-slate-700 dark:text-slate-300">
+          <div class="flex justify-between">
+            <span>CareCard Premium One-Time Fee:</span>
+            <span class="font-bold">$3.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Modeled Stripe Fee (2.9% + $0.30):</span>
+            <span class="font-semibold">-$0.39</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Platform Ops Reserve (20% of Net):</span>
+            <span class="font-semibold">$0.52</span>
+          </div>
+          <div class="flex justify-between font-bold text-emerald-800 dark:text-emerald-400 pt-1 border-t border-slate-200 dark:border-slate-800">
+            <span>Net Payout to Shelter Twin (80% of Net):</span>
+            <span>$2.09</span>
+          </div>
+        </div>
+
+        <input type="text" x-model="honeypot" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+        <button
+          type="button"
+          x-show="!unlocked"
+          @click="unlockCareCard()"
+          :disabled="loading || !selectedTwinId"
+          class="w-full rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta py-3 text-sm font-bold text-white dark:text-slate-950 disabled:opacity-50"
+        >
+          <span x-show="!loading">🔓 Unlock CareCard Kit ($3.00 Simulated · $2.09 to Shelter)</span>
+          <span x-show="loading" x-cloak>Processing PoW &amp; Double-Entry Split...</span>
+        </button>
+
+        <div x-show="errorMsg" x-cloak class="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 px-3 py-2 text-xs text-rose-800 dark:text-rose-200" x-text="errorMsg"></div>
+
+        <template x-if="receipt">
+          <div class="rounded-xl bg-slate-900 dark:bg-slate-950 border border-emerald-400/45 text-slate-100 p-4 text-xs space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-bold uppercase text-emerald-400">CareCard Unlocked!</span>
+              <span class="rounded-full bg-amber-400/20 border border-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-200" x-text="receipt.disclosure"></span>
+            </div>
+            <div class="font-bold text-sm" x-text="`Receipt #${receipt.receipt_code} · ${receipt.shelter_name}`"></div>
+            <div class="flex justify-between text-slate-300">
+              <span>Net Shelter Payout (80%):</span>
+              <span class="font-bold text-emerald-400" x-text="`$${(receipt.net_shelter_payout_cents / 100).toFixed(2)}`"></span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="/static/js/carecard-qr.js?v=20261217d"></script>
+<script>
+const TWIN_MAP = {{ shelter_twins | tojson }};
+function careCardApp() {
+  return {
+    petName: "Kopi",
+    emergencyPhone: "+60-12-345-6789",
+    species: 1,
+    ageMonths: 18,
+    maturitySize: 2,
+    vaccinated: 1,
+    breed: "Malaysian Mixed Breed",
+    medicalNotes: "Microchipped · Friendly with kids · No allergies",
+    selectedTwinId: TWIN_MAP.length ? TWIN_MAP[0].id : "",
+    estimate: null,
+    unlocked: false,
+    loading: false,
+    errorMsg: "",
+    honeypot: "",
+    receipt: null,
+
+    async init() {
+      await this.refreshEstimate();
+      window.addEventListener("pawlift-theme-change", () => this.redrawCanvas());
+    },
+
+    async refreshEstimate() {
+      const res = await fetch("/api/carecard/estimate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          species: this.species,
+          age_months: this.ageMonths,
+          maturity_size: this.maturitySize,
+          breed: this.breed || "Mixed",
+          vaccinated: this.vaccinated,
+          sterilized: 1,
+        }),
+      });
+      if (res.ok) {
+        this.estimate = await res.json();
+        this.redrawCanvas();
+      }
+    },
+
+    redrawCanvas() {
+      const twin = TWIN_MAP.find((t) => t.id === this.selectedTwinId);
+      this.$nextTick(() => {
+        window.PawLiftCareCard.renderCareCard(this.$refs.careCanvas, {
+          petName: this.petName,
+          species: this.species,
+          breed: this.breed,
+          ageMonths: this.ageMonths,
+          emergencyPhone: this.emergencyPhone,
+          medicalNotes: this.medicalNotes,
+          twinName: twin ? `${twin.name} (${twin.shelter_name})` : "Shelter Twin",
+          annualUsd: this.estimate?.total_annual_usd || 680,
+          monthlyUsd: this.estimate?.monthly_avg_usd || 57,
+          unlocked: this.unlocked,
+        });
+      });
+    },
+
+    downloadKit() {
+      window.PawLiftCareCard.downloadCareCard(this.$refs.careCanvas, this.petName);
+    },
+
+    async unlockCareCard() {
+      if (!this.selectedTwinId) return;
+      this.loading = true;
+      this.errorMsg = "";
+      try {
+        const pow = await window.PawLiftSecurity.solvePowChallenge();
+        const res = await fetch("/api/pledges", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Device-Fingerprint": window.PawLiftSecurity.getDeviceFingerprint(),
+          },
+          body: JSON.stringify({
+            idempotency_key: window.PawLiftSecurity.newIdempotencyKey("carecard"),
+            pledge_source: "carecard_premium",
+            pet_id: this.selectedTwinId,
+            gross_amount_cents: 300,
+            donor_alias: this.petName || "CareCard Member",
+            apply_sponsor_match: false,
+            hp_website: this.honeypot || null,
+            ...pow,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.errorMsg = data.detail || "Checkout failed.";
+          return;
+        }
+        this.unlocked = true;
+        this.receipt = data;
+        this.redrawCanvas();
+        window.PawLiftFX?.celebrate();
+      } catch (_err) {
+        this.errorMsg = "Network error during simulated CareCard checkout.";
+      } finally {
+        this.loading = false;
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

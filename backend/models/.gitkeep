@@ -1,0 +1,1 @@
+# Frozen lightweight artifacts (<25 MB total: .onnx, .joblib, .npy) go here in Stage 2.

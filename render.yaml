@@ -1,0 +1,21 @@
+# Render Starter deployment blueprint (alternative to Fly.io)
+services:
+  - type: web
+    name: pawlift-ai-fur-good
+    env: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: APP_NAME
+        value: PawLift
+      - key: APP_ENV
+        value: production
+      - key: MAX_RAM_MB
+        value: "400.0"
+      - key: SIMULATED_SANDBOX_MODE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_SALT
+        generateValue: true

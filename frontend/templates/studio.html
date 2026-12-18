@@ -1,0 +1,694 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-8 pb-24 sm:pb-10" x-data="studioApp()">
+  <!-- Hero Header -->
+  <div class="mb-5 sm:mb-7 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <div>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 dark:border dark:border-emerald-400/35 text-emerald-800 dark:text-emerald-300 px-3 py-1 text-xs font-semibold mb-2.5 sm:mb-3">
+        Free AI Pet Photo Score · Instant Collector Card &amp; Shelter Twin
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white dark:neon-text-glow tracking-tight">
+        PawScore &amp; Shelter Twin Studio
+      </h1>
+      <p class="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+        Drop a photo of your pet for an instant Pawpularity Score (0–100), download a free Collector Card, and meet your pet’s closest <strong>Invisible Gem</strong> shelter twin.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2 shrink-0">
+      <button
+        type="button"
+        @click="runSamplePhoto('/static/seed/dog-01.jpg', 'Kopi', '1')"
+        :disabled="loading"
+        class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-cyan-400/40 bg-white dark:bg-slate-900/90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-cyan-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition"
+      >
+        <span>🐶 Try Sample Dog</span>
+      </button>
+      <button
+        type="button"
+        @click="runSamplePhoto('/static/seed/cat-01.jpg', 'Mochi', '2')"
+        :disabled="loading"
+        class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-emerald-400/40 bg-white dark:bg-slate-900/90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-emerald-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition"
+      >
+        <span>🐱 Try Sample Cat</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Upload Dropzone & Settings Card -->
+  <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-8">
+    <form @submit.prevent="analyzePhoto" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+      <!-- Drag & Drop Zone with Live Thumbnail Preview + Camera Actions -->
+      <div class="lg:col-span-6 space-y-2.5">
+        <label
+          @dragover.prevent="isDragging = true"
+          @dragleave.prevent="isDragging = false"
+          @drop.prevent="onFileDrop($event)"
+          class="relative flex items-center gap-4 rounded-2xl border-2 border-dashed p-4 cursor-pointer transition"
+          :class="isDragging ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/15' : 'border-slate-300 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-cyan-400/60 bg-slate-50/70 dark:bg-slate-950/60'"
+        >
+          <input x-ref="photoInput" type="file" accept="image/*" @change="onFileSelected($event)" class="sr-only" />
+          <div class="w-20 h-20 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+            <template x-if="imageDataUrl">
+              <img :src="imageDataUrl" alt="Selected preview" class="w-full h-full object-cover" />
+            </template>
+            <template x-if="!imageDataUrl">
+              <span class="text-2xl">📸</span>
+            </template>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-bold text-slate-900 dark:text-white truncate" x-text="selectedFile ? selectedFile.name : 'Tap to choose pet photo'"></div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Gallery or Camera (JPEG/PNG/WEBP) · Auto-sized up to 1024px.</p>
+            <span class="inline-flex items-center mt-2 rounded-lg bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-800 dark:text-cyan-300">
+              📁 Choose Photo
+            </span>
+            <p x-show="photoNote" x-cloak class="text-[11px] font-semibold text-emerald-700 dark:text-cyan-300 mt-1" x-text="photoNote"></p>
+          </div>
+        </label>
+
+        <div class="flex flex-wrap gap-2">
+          <label class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-emerald-400/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-emerald-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <input type="file" accept="image/*" capture="environment" @change="onFileSelected($event)" class="sr-only" />
+            <span>📷 Take Photo</span>
+          </label>
+          <button
+            type="button"
+            @click="openLiveCamera()"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-cyan-400/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-cyan-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+          >
+            <span>🎥 Live Viewfinder</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-5">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
+            Pet's Name
+          </label>
+          <input
+            type="text"
+            x-model="petName"
+            maxlength="60"
+            placeholder="e.g. Kopi"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/90 text-slate-900 dark:text-white px-3.5 py-2.5 text-sm focus:border-emerald-500 outline-none"
+          />
+        </div>
+        <div class="sm:col-span-4">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
+            Twin Species
+          </label>
+          <select
+            x-model="speciesFilter"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/90 text-slate-900 dark:text-white px-3 py-2.5 text-sm outline-none"
+          >
+            <option value="">All Pets</option>
+            <option value="1">Dogs Only</option>
+            <option value="2">Cats Only</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <button
+            type="submit"
+            :disabled="loading || !selectedFile"
+            class="w-full inline-flex items-center justify-center rounded-xl bg-emerald-600 dark:bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white dark:text-slate-950 shadow-sm hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta disabled:opacity-50 transition"
+          >
+            <span x-show="!loading">Analyze</span>
+            <span x-show="loading" x-cloak>Scoring...</span>
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <div x-show="errorMsg" x-cloak class="mt-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 font-medium" x-text="errorMsg"></div>
+  </div>
+
+  <!-- Results Workspace -->
+  <div x-show="result" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: SVG Radial PawScore Ring, Diagnostics & Canvas Collector Card -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-4 mb-5">
+          <div class="flex items-center gap-4">
+            <!-- SVG Radial Score Ring -->
+            <div class="relative w-20 h-20 shrink-0">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="7" class="text-slate-200 dark:text-slate-800" />
+                <circle
+                  cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"
+                  class="text-emerald-600 dark:text-cyan-400 transition-all duration-700"
+                  stroke-dasharray="213.6"
+                  :stroke-dashoffset="213.6 - (213.6 * Math.min(100, Math.max(0, result?.pawpularity_display || 0)) / 100)"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="text-xl font-black text-slate-900 dark:text-white" x-text="Math.round(result?.pawpularity_display || 0)"></span>
+                <span class="text-[10px] font-bold text-slate-400">/100</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Pet Photo Score</p>
+              <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5" x-text="`${result?.pet_name || 'Pet'} Photo Audit`"></p>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/35 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300"
+                  x-text="`${result?.detected_species === 'Cat' ? '🐱' : (result?.detected_species === 'Dog' ? '🐶' : '📷')} ${result?.detected_species || 'Pet'} (${Math.round((result?.detected_species_confidence || 0) * 100)}%)${speciesFilter === '' && result?.effective_species_filter ? ' · Auto-matched' : ''}`">
+                </span>
+                <span x-show="judgeMode" x-cloak class="inline-flex items-center rounded-full bg-slate-100 dark:bg-cyan-500/15 dark:border dark:border-cyan-400/35 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-cyan-300"
+                  x-text="`${(result?.inference_ms || 0).toFixed(1)} ms ONNX CPU`">
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Polite Non-Pet Warning when "Other" is detected with high confidence -->
+        <div x-show="result?.non_pet_warning && result?.species_warning" x-cloak class="mb-4 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/45 px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200 font-medium" x-text="result?.species_warning"></div>
+
+        <!-- Coaching Tips -->
+        <div class="mb-5 space-y-2">
+          <template x-for="tip in (result?.coaching_tips || [])" :key="tip">
+            <div class="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/30 px-3.5 py-2 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200" x-text="tip"></div>
+          </template>
+        </div>
+
+        <!-- 12 Composition Flags -->
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2.5">
+          12 Composition Diagnostics
+        </h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <template x-for="flag in (result?.composition_flags || [])" :key="flag.name">
+            <div
+              class="rounded-xl border px-2.5 py-2 text-xs flex items-center justify-between gap-1"
+              :class="flag.active ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-400/40 text-emerald-900 dark:text-emerald-200' : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'"
+            >
+              <span class="font-medium truncate" x-text="flag.name"></span>
+              <span class="font-bold" x-text="flag.active ? 'YES' : 'NO'"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- HTML5 Canvas Collector Card -->
+      <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Shareable Collector Card</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Rendered 100% locally via HTML5 Canvas ($0 server cost).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="copyShareCaption()"
+              class="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            >
+              <span x-text="copiedCaption ? '✓ Copied!' : '📋 Copy Caption'"></span>
+            </button>
+            <button
+              type="button"
+              @click="downloadCard()"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-cyan-500 px-4 py-2 text-xs font-bold text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-cyan-400 dark:shadow-[0_0_16px_rgba(34,211,238,0.4)] transition"
+            >
+              <span>⬇ Download PNG</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex justify-center bg-slate-100 dark:bg-slate-950/90 dark:border dark:border-slate-800 rounded-xl p-3">
+          <canvas x-ref="collectorCanvas" class="w-full max-w-[340px] h-auto rounded-xl shadow-md"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Shelter Twin Reveal + 1-Click Share Match + 2-Click Checkout -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="bg-white neon-amber-panel rounded-2xl border-2 border-amber-300 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-500/20 dark:border dark:border-amber-400/40 text-amber-900 dark:text-amber-300 px-3 py-1 text-xs font-bold">
+            💎 Invisible Gem Shelter Twin
+          </span>
+          <span class="text-xs font-bold text-emerald-700 dark:text-cyan-300 bg-emerald-50 dark:bg-cyan-500/15 border border-emerald-200 dark:border-cyan-400/40 rounded-full px-3 py-1"
+            x-text="`${Math.round((result?.shelter_twin?.cosine_similarity || 0) * 100)}% Visual Similarity`">
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+          <img
+            :src="result?.shelter_twin?.photo_url || '/static/seed/dog-01.jpg'"
+            :alt="result?.shelter_twin?.name"
+            class="w-36 h-36 rounded-2xl object-cover border border-slate-200 dark:border-cyan-400/40 shrink-0"
+          />
+          <div class="flex-1 min-w-0 text-center sm:text-left">
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white" x-text="result?.shelter_twin?.name"></h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+              <span x-text="result?.shelter_twin?.breed1"></span> ·
+              <span x-text="`${result?.shelter_twin?.age_months || 0} mos`"></span> ·
+              <span x-text="`${result?.shelter_twin?.days_waiting || 0} days waiting`"></span>
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" x-text="`${result?.shelter_twin?.shelter_name} (${result?.shelter_twin?.city}, ${result?.shelter_twin?.state})`"></p>
+
+            <!-- Counterfactual Odds Bar -->
+            <div class="mt-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 p-3">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                <span>Full-Care Target (All Bounties Combined)</span>
+                <span class="text-emerald-700 dark:text-emerald-400 font-bold"
+                  x-text="`+${Math.max(0, Math.round(((result?.shelter_twin?.projected_adoption_prob || 0) - (result?.shelter_twin?.baseline_adoption_prob || 0)) * 100))}% Total Lift`">
+                </span>
+              </div>
+              <div class="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold">
+                <span class="text-slate-600 dark:text-slate-300" x-text="`${Math.round((result?.shelter_twin?.baseline_adoption_prob || 0) * 100)}%`"></span>
+                <span class="text-emerald-600 dark:text-cyan-400">→</span>
+                <span class="text-emerald-700 dark:text-emerald-400 text-base" x-text="`${Math.round((result?.shelter_twin?.projected_adoption_prob || 0) * 100)}%`"></span>
+              </div>
+              <div x-show="result?.shelter_twin?.top_bounty" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"
+                x-text="`Top single bounty (${result?.shelter_twin?.top_bounty?.title}): +${Math.max(0, Math.round((result?.shelter_twin?.top_bounty?.delta_prob || 0) * 100))}% standalone lift`">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Twin's Highest-ROI Micro-Bounty -->
+        <template x-if="result?.shelter_twin?.top_bounty">
+          <div class="mt-5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-500/35 p-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Top Counterfactual Lift Bounty</div>
+                <div class="text-base font-bold text-slate-900 dark:text-white mt-0.5" x-text="result.shelter_twin.top_bounty.title"></div>
+              </div>
+              <span class="rounded-lg bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 px-2.5 py-1 text-xs font-bold shrink-0"
+                x-text="`$${(result.shelter_twin.top_bounty.target_amount_cents / 100).toFixed(2)} Goal`">
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1.5" x-text="result.shelter_twin.top_bounty.explanation_text"></p>
+
+            <div class="mt-3">
+              <div class="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <span x-text="`$${(bountyFundedCents / 100).toFixed(2)} funded`"></span>
+                <span x-text="`$${(result.shelter_twin.top_bounty.target_amount_cents / 100).toFixed(2)} target`"></span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-white dark:bg-slate-950 border border-emerald-200 dark:border-emerald-500/40 overflow-hidden">
+                <div
+                  class="h-full bg-emerald-600 dark:bg-gradient-to-r dark:from-emerald-400 dark:to-cyan-400 transition-all duration-300"
+                  :style="`width: ${Math.min(100, Math.round((bountyFundedCents / result.shelter_twin.top_bounty.target_amount_cents) * 100))}%`"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- Action Buttons: 1-Click Share Match & 2-Click Checkout -->
+        <div class="mt-5 space-y-3">
+          <div class="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-400/35 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 font-semibold flex items-center justify-between gap-2">
+            <span>Simulated Sandbox (No Real Charge)</span>
+            <span x-text="result?.sponsor_name"></span>
+          </div>
+
+          <input type="text" x-model="honeypot" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              @click="triggerShareMatch()"
+              :disabled="actionLoading || shareClaimed"
+              class="w-full rounded-xl border-2 border-amber-400 dark:border-amber-400/70 bg-amber-100 dark:bg-amber-500/15 hover:bg-amber-200 dark:hover:bg-amber-500/25 px-4 py-3 text-sm font-bold text-amber-950 dark:text-amber-200 transition disabled:opacity-50"
+            >
+              <span x-show="!shareClaimed">📣 Share &amp; Unlock $1.00 Match</span>
+              <span x-show="shareClaimed" x-cloak>✓ $1.00 Sponsor Match Claimed</span>
+            </button>
+
+            <button
+              type="button"
+              x-show="result?.shelter_twin?.top_bounty && bountyStatus === 'open'"
+              @click="checkoutOpen = true"
+              class="w-full rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta px-4 py-3 text-sm font-bold text-white dark:text-slate-950 shadow-sm transition"
+            >
+              💚 Fund Twin's Lift Bounty
+            </button>
+          </div>
+
+          <div x-show="actionError" x-cloak class="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:text-rose-200" x-text="actionError"></div>
+        </div>
+
+        <!-- Instant Simulated Digital Receipt -->
+        <template x-if="receipt">
+          <div class="mt-5 rounded-xl bg-slate-900 dark:bg-slate-950 dark:border dark:border-emerald-400/45 text-slate-100 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Impact Unlocked!</span>
+              <span class="rounded-full bg-amber-400/20 border border-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-amber-200" x-text="receipt.disclosure"></span>
+            </div>
+            <div class="text-sm font-bold text-white" x-text="`Receipt #${receipt.receipt_code} · ${receipt.shelter_name}`"></div>
+            <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-300 pt-1 border-t border-slate-700">
+              <div>Gross Pledge:</div>
+              <div class="text-right font-semibold" x-text="`$${(receipt.gross_amount_cents / 100).toFixed(2)}`"></div>
+              <div>Modeled Gateway Fee (2.9% + $0.30):</div>
+              <div class="text-right font-semibold" x-text="`-$${(receipt.simulated_gateway_fee_cents / 100).toFixed(2)}`"></div>
+              <div>Sponsor Match Added:</div>
+              <div class="text-right font-semibold text-amber-300" x-text="`+$${(receipt.sponsor_match_amount_cents / 100).toFixed(2)}`"></div>
+              <div class="font-bold text-white">Net Shelter Payout:</div>
+              <div class="text-right font-bold text-emerald-400" x-text="`$${(receipt.net_shelter_payout_cents / 100).toFixed(2)}`"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Mobile Bottom Action Bar (390px viewports) -->
+  <div x-show="result" x-cloak class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-t border-slate-200 dark:border-emerald-500/30 px-4 py-2.5 flex items-center gap-2">
+    <button
+      type="button"
+      @click="triggerShareMatch()"
+      :disabled="actionLoading || shareClaimed"
+      class="flex-1 rounded-xl bg-amber-100 dark:bg-amber-500/20 border border-amber-400 py-2 text-xs font-bold text-amber-950 dark:text-amber-200 disabled:opacity-50"
+      x-text="shareClaimed ? '✓ $1 Matched' : '📣 $1 Share Match'"
+    ></button>
+    <button
+      type="button"
+      x-show="result?.shelter_twin?.top_bounty && bountyStatus === 'open'"
+      @click="checkoutOpen = true"
+      class="flex-1 rounded-xl bg-emerald-600 dark:bg-emerald-500 py-2 text-xs font-bold text-white dark:text-slate-950"
+    >
+      💚 Fund Lift
+    </button>
+  </div>
+
+  <!-- Simulated Bounty Checkout Modal -->
+  <div x-show="checkoutOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-emerald-400/40 dark:shadow-[0_0_32px_rgba(16,185,129,0.2)] space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-flex rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-1.5">
+            Simulated Sandbox (No Real Charge)
+          </span>
+          <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Fund Shelter Twin Bounty</h3>
+        </div>
+        <button type="button" @click="checkoutOpen = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold text-lg">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Select Simulated Pledge</label>
+        <div class="grid grid-cols-3 gap-2">
+          <template x-for="amt in [200, 500, 1000]" :key="amt">
+            <button
+              type="button"
+              @click="pledgeCents = amt"
+              class="rounded-xl border py-2.5 text-sm font-bold transition"
+              :class="pledgeCents === amt ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+              x-text="`$${(amt / 100).toFixed(0)}`"
+            ></button>
+          </template>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Donor Alias (Optional)</label>
+        <input type="text" x-model="donorAlias" maxlength="80" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm" />
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium">
+        <input type="checkbox" x-model="applySponsorMatch" class="rounded border-slate-300 text-emerald-600" />
+        Apply +$1.00 Simulated Sponsor Match (subject to daily cap)
+      </label>
+
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1 text-slate-700 dark:text-slate-300">
+        <div class="flex justify-between">
+          <span>Simulated Pledge:</span>
+          <span class="font-semibold" x-text="`$${(pledgeCents / 100).toFixed(2)}`"></span>
+        </div>
+        <div class="flex justify-between">
+          <span>Modeled Stripe Fee (2.9% + $0.30):</span>
+          <span class="font-semibold" x-text="`-$${(modeledFeeCents() / 100).toFixed(2)}`"></span>
+        </div>
+        <div class="flex justify-between font-bold text-emerald-800 dark:text-emerald-400 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <span>Est. Net Shelter Payout:</span>
+          <span x-text="`$${(((pledgeCents - modeledFeeCents()) + (applySponsorMatch ? 100 : 0)) / 100).toFixed(2)}`"></span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        @click="submitBountyPledge()"
+        :disabled="actionLoading"
+        class="w-full rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta py-3 text-sm font-bold text-white dark:text-slate-950 shadow-sm disabled:opacity-50"
+      >
+        <span x-show="!actionLoading">Confirm Simulated Pledge</span>
+        <span x-show="actionLoading" x-cloak>Processing PoW &amp; Ledger...</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/collector-card.js?v=20261217d"></script>
+<script>
+function studioApp() {
+  return {
+    petName: "Kopi",
+    speciesFilter: "",
+    selectedFile: null,
+    imageDataUrl: null,
+    photoNote: "",
+    isDragging: false,
+    loading: false,
+    actionLoading: false,
+    errorMsg: "",
+    actionError: "",
+    result: null,
+    shareClaimed: false,
+    bountyFundedCents: 0,
+    bountyStatus: "open",
+    checkoutOpen: false,
+    pledgeCents: 500,
+    donorAlias: "Pet Lover",
+    applySponsorMatch: true,
+    honeypot: "",
+    receipt: null,
+    copiedCaption: false,
+
+    init() {
+      window.addEventListener("pawlift-theme-change", async () => {
+        if (this.result && this.$refs.collectorCanvas) {
+          await window.PawLiftCard.renderCollectorCard(this.$refs.collectorCanvas, {
+            ...this.result,
+            imageDataUrl: this.imageDataUrl,
+          });
+        }
+      });
+    },
+
+    async _loadFileObject(file) {
+      this.errorMsg = "";
+      this.photoNote = "";
+      if (!file) return;
+      if (window.PawLiftMedia && typeof window.PawLiftMedia.preparePhotoForUpload === "function") {
+        const prepared = await window.PawLiftMedia.preparePhotoForUpload(file, {
+          maxEdge: 1024,
+          quality: 0.85,
+        });
+        if (!prepared.ok) {
+          this.errorMsg = prepared.error || "Could not prepare image.";
+          this.selectedFile = null;
+          return;
+        }
+        this.selectedFile = prepared.file;
+        this.photoNote = prepared.note || "";
+        if (prepared.dataUrl) {
+          this.imageDataUrl = prepared.dataUrl;
+          return;
+        }
+      } else {
+        if (file.size > 5 * 1024 * 1024) {
+          this.errorMsg = "File exceeds the 5 MB limit. Please choose a smaller photo.";
+          this.selectedFile = null;
+          return;
+        }
+        this.selectedFile = file;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => { this.imageDataUrl = e.target.result; };
+      reader.readAsDataURL(this.selectedFile);
+    },
+
+    async onFileSelected(event) {
+      const file = event.target?.files?.[0];
+      if (file) await this._loadFileObject(file);
+    },
+
+    async onFileDrop(event) {
+      this.isDragging = false;
+      const file = event.dataTransfer?.files?.[0];
+      if (file) await this._loadFileObject(file);
+    },
+
+    openLiveCamera() {
+      this.errorMsg = "";
+      window.PawLiftCamera.openSnapshotModal({
+        onCapture: async (file) => {
+          await this._loadFileObject(file);
+        },
+        onError: (msg) => {
+          this.errorMsg = msg;
+        },
+      });
+    },
+
+    async runSamplePhoto(imgPath = "/static/seed/dog-01.jpg", name = "Kopi", species = "1") {
+      this.errorMsg = "";
+      this.photoNote = "";
+      this.petName = name;
+      this.speciesFilter = species;
+      try {
+        const res = await fetch(imgPath, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const sampleFile = new File([blob], "sample-pet.jpg", { type: "image/jpeg" });
+        await this._loadFileObject(sampleFile);
+        if (this.selectedFile) {
+          await this.analyzePhoto();
+        }
+      } catch (err) {
+        this.errorMsg = `Could not load sample photo (${err?.message || "network error"}).`;
+      }
+    },
+
+    async analyzePhoto() {
+      if (!this.selectedFile) return;
+      this.loading = true;
+      this.errorMsg = "";
+      this.actionError = "";
+      this.receipt = null;
+      this.shareClaimed = false;
+
+      try {
+        const fd = new FormData();
+        fd.append("file", this.selectedFile);
+        fd.append("pet_name", this.petName || "My Pet");
+        fd.append("species_filter", this.speciesFilter || "");
+
+        const res = await fetch("/api/studio/analyze", {
+          method: "POST",
+          headers: { "X-Device-Fingerprint": window.PawLiftSecurity.getDeviceFingerprint() },
+          body: fd,
+        });
+        const isJson = (res.headers.get("content-type") || "").includes("application/json");
+        const data = isJson ? await res.json() : { detail: `Server returned HTTP ${res.status}. Please tap Analyze again.` };
+        if (!res.ok) {
+          this.errorMsg = data.detail || "Could not analyze photo.";
+          return;
+        }
+        this.result = data;
+        this.bountyFundedCents = data.shelter_twin?.top_bounty?.funded_amount_cents || 0;
+        this.bountyStatus = data.shelter_twin?.top_bounty ? "open" : "funded";
+
+        this.$nextTick(async () => {
+          await window.PawLiftCard.renderCollectorCard(this.$refs.collectorCanvas, {
+            ...data,
+            imageDataUrl: this.imageDataUrl,
+          });
+        });
+      } catch (err) {
+        this.errorMsg = "Network error while scoring photo.";
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    downloadCard() {
+      window.PawLiftCard.downloadCollectorCard(this.$refs.collectorCanvas, this.result?.pet_name);
+    },
+
+    async copyShareCaption() {
+      if (!this.result) return;
+      const twin = this.result.shelter_twin || {};
+      const caption = `${this.result.pet_name} scored ${Math.round(this.result.pawpularity_display)}/100 on PawLift AI Fur Good and matched with shelter twin ${twin.name || "a rescue friend"}! Help lift their 30-day adoption odds via PawLift.`;
+      try {
+        await navigator.clipboard.writeText(caption);
+        this.copiedCaption = true;
+        setTimeout(() => { this.copiedCaption = false; }, 2000);
+      } catch (_e) {}
+    },
+
+    modeledFeeCents() {
+      return Math.round(this.pledgeCents * 0.029) + 30;
+    },
+
+    async triggerShareMatch() {
+      if (!this.result) return;
+      this.actionLoading = true;
+      this.actionError = "";
+      try {
+        const pow = await window.PawLiftSecurity.solvePowChallenge();
+        const res = await fetch("/api/share-match", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Device-Fingerprint": window.PawLiftSecurity.getDeviceFingerprint(),
+          },
+          body: JSON.stringify({
+            idempotency_key: window.PawLiftSecurity.newIdempotencyKey("share"),
+            share_token: this.result.share_token,
+            hp_website: this.honeypot || null,
+            ...pow,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.actionError = data.detail || "Share match blocked.";
+          return;
+        }
+        this.shareClaimed = true;
+        this.receipt = data;
+        if (data.bounty_funded_amount_cents !== null) this.bountyFundedCents = data.bounty_funded_amount_cents;
+        if (data.bounty_status) this.bountyStatus = data.bounty_status;
+        window.PawLiftFX?.celebrate();
+      } catch (err) {
+        this.actionError = "Error triggering sponsor share match.";
+      } finally {
+        this.actionLoading = false;
+      }
+    },
+
+    async submitBountyPledge() {
+      if (!this.result?.shelter_twin?.top_bounty) return;
+      this.actionLoading = true;
+      this.actionError = "";
+      try {
+        const pow = await window.PawLiftSecurity.solvePowChallenge();
+        const res = await fetch("/api/pledges", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Device-Fingerprint": window.PawLiftSecurity.getDeviceFingerprint(),
+          },
+          body: JSON.stringify({
+            idempotency_key: window.PawLiftSecurity.newIdempotencyKey("bounty"),
+            pledge_source: "bounty_donation",
+            pet_id: this.result.shelter_twin.pet_id,
+            bounty_id: this.result.shelter_twin.top_bounty.id,
+            gross_amount_cents: this.pledgeCents,
+            donor_alias: this.donorAlias || "Anonymous Supporter",
+            apply_sponsor_match: this.applySponsorMatch,
+            hp_website: this.honeypot || null,
+            ...pow,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.actionError = data.detail || "Simulated pledge could not be completed.";
+          return;
+        }
+        this.receipt = data;
+        this.checkoutOpen = false;
+        if (data.bounty_funded_amount_cents !== null) this.bountyFundedCents = data.bounty_funded_amount_cents;
+        if (data.bounty_status) this.bountyStatus = data.bounty_status;
+        window.PawLiftFX?.celebrate();
+      } catch (err) {
+        this.actionError = "Error committing simulated pledge.";
+      } finally {
+        this.actionLoading = false;
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

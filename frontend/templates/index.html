@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-8" x-data="upliftFeedApp()">
+  <!-- Hero & Marketplace Summary -->
+  <div class="mb-5 sm:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 sm:gap-5">
+    <div>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 dark:border dark:border-emerald-400/35 text-emerald-800 dark:text-emerald-300 px-3 py-1 text-xs font-semibold mb-2.5 sm:mb-3">
+        High-Impact Shelter Bounties · Ranked by Adoption Boost per Dollar
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white dark:neon-text-glow tracking-tight">
+        Shelter Uplift Marketplace
+      </h1>
+      <p class="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+        Every micro-bounty shows how much a vaccine, deworming, or crisp new photo boosts a shelter pet’s <strong>30-day adoption odds</strong>. Toggle care items on any pet to preview their lift before pledging.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2.5 shrink-0">
+      <div class="rounded-xl bg-white neon-panel border border-slate-200 px-4 py-2.5 text-center">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Active Rescues</div>
+        <div class="text-lg font-extrabold text-slate-900 dark:text-white" x-text="totalActivePets"></div>
+      </div>
+      <div class="rounded-xl bg-white neon-panel border border-slate-200 px-4 py-2.5 text-center">
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Open Micro-Bounties</div>
+        <div class="text-lg font-extrabold text-emerald-700 dark:text-emerald-400" x-text="totalOpenBounties"></div>
+      </div>
+      <a href="/studio" class="inline-flex items-center rounded-xl bg-slate-900 dark:bg-cyan-500 px-4 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-cyan-400 transition">
+        ✨ Score Your Pet →
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm p-4 mb-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-wrap gap-2">
+      <template x-for="tab in tabs" :key="tab.key">
+        <button
+          type="button"
+          @click="category = tab.key; loadFeed()"
+          class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold border transition"
+          :class="category === tab.key ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-400 text-white dark:text-slate-950' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+          x-text="tab.label"
+        ></button>
+      </template>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-2.5">
+      <select
+        x-model="species"
+        @change="loadFeed()"
+        class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-xs sm:text-sm outline-none"
+      >
+        <option value="">All Species</option>
+        <option value="1">Dogs</option>
+        <option value="2">Cats</option>
+      </select>
+      <input
+        type="search"
+        x-model="search"
+        @input.debounce.300ms="loadFeed()"
+        placeholder="Search name or breed..."
+        class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2 text-xs sm:text-sm outline-none w-full sm:w-52"
+      />
+    </div>
+  </div>
+
+  <!-- Feed Grid -->
+  <div x-show="loading" class="text-center py-12 text-sm font-semibold text-slate-500 dark:text-slate-400">
+    Loading counterfactual lift rankings...
+  </div>
+
+  <div x-show="!loading && items.length === 0" x-cloak class="bg-white neon-panel rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-600 dark:text-slate-400">
+    No matching active rescue listings found. Try clearing your filters.
+  </div>
+
+  <div x-show="!loading && items.length > 0" x-cloak class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <template x-for="pet in items" :key="pet.id">
+      <article class="bg-white neon-panel rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <!-- Pet Photo & Badges -->
+        <div class="relative h-48 bg-slate-100 dark:bg-slate-950">
+          <img :src="pet.photo_url" :alt="pet.name" class="w-full h-full object-cover" />
+          <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            <span class="rounded-full bg-slate-900/85 text-white px-2.5 py-0.5 text-[11px] font-bold"
+              x-text="categoryBadge(pet.category_tag)">
+            </span>
+          </div>
+          <div class="absolute top-3 right-3 rounded-full bg-emerald-600 dark:bg-cyan-500 text-white dark:text-slate-950 px-2.5 py-0.5 text-[11px] font-extrabold shadow">
+            PawScore <span x-text="Math.round(pet.pawpularity_score)"></span>
+          </div>
+          <div class="absolute bottom-2.5 left-3 rounded-lg bg-black/70 text-white px-2 py-0.5 text-[11px] font-semibold">
+            <span x-text="`${pet.days_waiting} days waiting`"></span>
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900 dark:text-white" x-text="pet.name"></h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400" x-text="`${pet.breed1} · ${pet.age_months} mos · ${pet.city}`"></p>
+              </div>
+              <span class="rounded-lg bg-amber-100 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/40 px-2 py-1 text-[11px] font-bold text-amber-900 dark:text-amber-300 shrink-0"
+                x-text="`+${(pet.best_lift_per_dollar * 100).toFixed(1)}% / $1`">
+              </span>
+            </div>
+
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2" x-text="pet.description"></p>
+
+            <!-- Interactive What-If Counterfactual Odds Simulator -->
+            <div class="mt-4 rounded-xl bg-slate-50 dark:bg-slate-950/75 border border-slate-200 dark:border-slate-800 p-3">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                <span>Selected Bounty Plan Odds</span>
+                <span class="font-bold text-emerald-700 dark:text-emerald-400"
+                  x-text="`${Math.round(pet.baseline_adoption_prob * 100)}% → ${Math.round(selectedProjectedProb(pet) * 100)}%`">
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  class="h-full bg-emerald-600 dark:bg-gradient-to-r dark:from-emerald-400 dark:to-cyan-400 transition-all duration-300"
+                  :style="`width: ${Math.min(100, Math.round(selectedProjectedProb(pet) * 100))}%`"
+                ></div>
+              </div>
+              <div class="mt-1 text-[10px] text-slate-400 text-right"
+                x-text="`All bounties combined target: ${Math.round(pet.projected_adoption_prob * 100)}%`">
+              </div>
+            </div>
+
+            <!-- Interactive Micro-Bounty Toggles -->
+            <div class="mt-3 space-y-2">
+              <template x-for="b in pet.bounties" :key="b.id">
+                <div
+                  @click="b.status === 'open' ? toggleBountySelection(pet.id, b.id) : null"
+                  class="rounded-xl border px-3 py-2 text-xs transition"
+                  :class="b.status !== 'open'
+                    ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 opacity-75'
+                    : (isBountySelected(pet.id, b.id)
+                        ? 'cursor-pointer bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-cyan-400/60'
+                        : 'cursor-pointer bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 hover:border-emerald-300')"
+                >
+                  <div class="flex items-center justify-between gap-2 font-bold text-slate-800 dark:text-slate-100">
+                    <span class="flex items-center gap-1.5">
+                      <span x-text="b.status !== 'open' ? '✓' : (isBountySelected(pet.id, b.id) ? '☑' : '☐')"></span>
+                      <span x-text="b.title"></span>
+                    </span>
+                    <span class="text-emerald-700 dark:text-emerald-400 shrink-0"
+                      x-text="b.status !== 'open' ? 'Funded' : `$${(b.target_amount_cents / 100).toFixed(0)} (+${Math.round(b.delta_prob * 100)}%)`">
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="b.explanation_text"></p>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Card CTA -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate" x-text="pet.shelter_name"></span>
+            <button
+              type="button"
+              x-show="firstOpenBounty(pet)"
+              @click="openCheckout(pet)"
+              class="rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta px-3.5 py-2 text-xs font-bold text-white dark:text-slate-950 shrink-0 transition"
+            >
+              💚 Fund Lift
+            </button>
+          </div>
+        </div>
+      </article>
+    </template>
+  </div>
+
+  <!-- Simulated Checkout Modal -->
+  <div x-show="checkoutPet" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-emerald-400/40 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-flex rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-1">
+            Simulated Sandbox (No Real Charge)
+          </span>
+          <h3 class="text-lg font-extrabold text-slate-900 dark:text-white" x-text="`Fund Lift for ${checkoutPet?.name || ''}`"></h3>
+        </div>
+        <button type="button" @click="checkoutPet = null; receipt = null" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold text-lg">✕</button>
+      </div>
+
+      <template x-if="!receipt">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Target Micro-Bounty</label>
+            <select x-model="checkoutBountyId" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3 py-2 text-sm">
+              <template x-for="b in (checkoutPet?.bounties || []).filter(x => x.status === 'open')" :key="b.id">
+                <option :value="b.id" x-text="`${b.title} ($${(b.target_amount_cents / 100).toFixed(2)} · +${Math.round(b.delta_prob * 100)}% lift)`"></option>
+              </template>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Simulated Pledge Amount</label>
+            <div class="grid grid-cols-3 gap-2">
+              <template x-for="amt in [200, 500, 1000]" :key="amt">
+                <button
+                  type="button"
+                  @click="pledgeCents = amt"
+                  class="rounded-xl border py-2 text-sm font-bold transition"
+                  :class="pledgeCents === amt ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+                  x-text="`$${(amt / 100).toFixed(0)}`"
+                ></button>
+              </template>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium">
+            <input type="checkbox" x-model="applySponsorMatch" class="rounded border-slate-300 text-emerald-600" />
+            Apply +$1.00 Simulated Sponsor Match
+          </label>
+
+          <input type="text" x-model="honeypot" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1 text-slate-700 dark:text-slate-300">
+            <div class="flex justify-between">
+              <span>Simulated Pledge:</span>
+              <span class="font-semibold" x-text="`$${(pledgeCents / 100).toFixed(2)}`"></span>
+            </div>
+            <div class="flex justify-between">
+              <span>Modeled Stripe Fee (2.9% + $0.30):</span>
+              <span class="font-semibold" x-text="`-$${(modeledFeeCents() / 100).toFixed(2)}`"></span>
+            </div>
+            <div class="flex justify-between font-bold text-emerald-800 dark:text-emerald-400 pt-1 border-t border-slate-200 dark:border-slate-800">
+              <span>Est. Net Shelter Payout:</span>
+              <span x-text="`$${(((pledgeCents - modeledFeeCents()) + (applySponsorMatch ? 100 : 0)) / 100).toFixed(2)}`"></span>
+            </div>
+          </div>
+
+          <div x-show="checkoutError" x-cloak class="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 px-3 py-2 text-xs text-rose-800 dark:text-rose-200" x-text="checkoutError"></div>
+
+          <button
+            type="button"
+            @click="submitPledge()"
+            :disabled="submitting"
+            class="w-full rounded-xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 dark:hover:bg-emerald-400 dark:neon-cta py-3 text-sm font-bold text-white dark:text-slate-950 disabled:opacity-50"
+          >
+            <span x-show="!submitting">Confirm Simulated Pledge</span>
+            <span x-show="submitting" x-cloak>Verifying PoW &amp; Ledger...</span>
+          </button>
+        </div>
+      </template>
+
+      <template x-if="receipt">
+        <div class="rounded-xl bg-slate-900 dark:bg-slate-950 border border-emerald-400/45 text-slate-100 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase text-emerald-400">Simulated Receipt Committed</span>
+            <span class="rounded-full bg-amber-400/20 border border-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-200" x-text="receipt.disclosure"></span>
+          </div>
+          <div class="text-sm font-bold" x-text="`#${receipt.receipt_code} · ${receipt.shelter_name}`"></div>
+          <div class="text-xs text-slate-300 flex justify-between pt-2 border-t border-slate-700">
+            <span>Net Shelter Payout:</span>
+            <span class="font-bold text-emerald-400" x-text="`$${(receipt.net_shelter_payout_cents / 100).toFixed(2)}`"></span>
+          </div>
+          <button type="button" @click="checkoutPet = null; receipt = null" class="w-full mt-2 rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white">Done</button>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function upliftFeedApp() {
+  return {
+    tabs: [
+      { key: "all", label: "All Active" },
+      { key: "invisible_gem", label: "💎 Invisible Gems" },
+      { key: "medical_urgent", label: "🩺 Medical Urgent" },
+      { key: "longest_waiting", label: "⏳ Longest Waiting" },
+    ],
+    category: "all",
+    species: "",
+    search: "",
+    items: [],
+    totalActivePets: 0,
+    totalOpenBounties: 0,
+    loading: true,
+    selectedMap: {},
+    checkoutPet: null,
+    checkoutBountyId: "",
+    pledgeCents: 500,
+    applySponsorMatch: true,
+    honeypot: "",
+    submitting: false,
+    checkoutError: "",
+    receipt: null,
+
+    async init() {
+      const params = new URLSearchParams(window.location.search);
+      const qPet = params.get("pet");
+      if (qPet && !qPet.includes("-")) this.search = qPet;
+      await this.loadFeed();
+    },
+
+    async loadFeed() {
+      this.loading = true;
+      try {
+        const qs = new URLSearchParams({ category: this.category, limit: "30" });
+        if (this.species) qs.set("species", this.species);
+        if (this.search.trim()) qs.set("search", this.search.trim());
+        const res = await fetch(`/api/pets/feed?${qs.toString()}`);
+        const data = await res.json();
+        this.items = data.items || [];
+        this.totalActivePets = data.total_active_pets || 0;
+        this.totalOpenBounties = data.total_open_bounties || 0;
+
+        for (const pet of this.items) {
+          if (!this.selectedMap[pet.id]) {
+            const firstOpen = pet.bounties.find((b) => b.status === "open");
+            this.selectedMap[pet.id] = firstOpen ? [firstOpen.id] : [];
+          }
+        }
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    categoryBadge(tag) {
+      if (tag === "medical_urgent") return "🩺 Medical Urgent";
+      if (tag === "longest_waiting") return "⏳ Longest Waiting";
+      return "💎 Invisible Gem";
+    },
+
+    isBountySelected(petId, bountyId) {
+      return (this.selectedMap[petId] || []).includes(bountyId);
+    },
+
+    toggleBountySelection(petId, bountyId) {
+      const cur = this.selectedMap[petId] || [];
+      if (cur.includes(bountyId)) {
+        this.selectedMap[petId] = cur.filter((id) => id !== bountyId);
+      } else {
+        this.selectedMap[petId] = [...cur, bountyId];
+      }
+    },
+
+    selectedProjectedProb(pet) {
+      const selectedIds = this.selectedMap[pet.id] || [];
+      const extraDelta = pet.bounties
+        .filter((b) => selectedIds.includes(b.id) && b.status === "open")
+        .reduce((acc, b) => acc + Math.max(0, b.delta_prob), 0);
+      return Math.min(0.95, pet.baseline_adoption_prob + extraDelta);
+    },
+
+    firstOpenBounty(pet) {
+      return (pet.bounties || []).find((b) => b.status === "open");
+    },
+
+    openCheckout(pet) {
+      const selectedIds = this.selectedMap[pet.id] || [];
+      const openList = pet.bounties.filter((b) => b.status === "open");
+      const preferred = openList.find((b) => selectedIds.includes(b.id)) || openList[0];
+      if (!preferred) return;
+      this.checkoutPet = pet;
+      this.checkoutBountyId = preferred.id;
+      this.pledgeCents = Math.min(1000, Math.max(200, preferred.target_amount_cents));
+      this.checkoutError = "";
+      this.receipt = null;
+    },
+
+    modeledFeeCents() {
+      return Math.round(this.pledgeCents * 0.029) + 30;
+    },
+
+    async submitPledge() {
+      if (!this.checkoutPet || !this.checkoutBountyId) return;
+      this.submitting = true;
+      this.checkoutError = "";
+      try {
+        const pow = await window.PawLiftSecurity.solvePowChallenge();
+        const res = await fetch("/api/pledges", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Device-Fingerprint": window.PawLiftSecurity.getDeviceFingerprint(),
+          },
+          body: JSON.stringify({
+            idempotency_key: window.PawLiftSecurity.newIdempotencyKey("feed"),
+            pledge_source: "bounty_donation",
+            pet_id: this.checkoutPet.id,
+            bounty_id: this.checkoutBountyId,
+            gross_amount_cents: this.pledgeCents,
+            donor_alias: "Uplift Feed Donor",
+            apply_sponsor_match: this.applySponsorMatch,
+            hp_website: this.honeypot || null,
+            ...pow,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.checkoutError = data.detail || "Pledge rejected.";
+          return;
+        }
+        this.receipt = data;
+        window.PawLiftFX?.celebrate();
+        await this.loadFeed();
+      } catch (_err) {
+        this.checkoutError = "Network error while committing pledge.";
+      } finally {
+        this.submitting = false;
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

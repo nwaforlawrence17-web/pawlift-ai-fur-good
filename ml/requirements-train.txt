@@ -1,0 +1,10 @@
+# Offline training dependencies for Google Colab Pro / Kaggle Notebook.
+# NEVER include PyTorch or TensorFlow in production /requirements.txt or Dockerfile.
+-r ../requirements.txt
+pandas>=2.2.0,<3.1.0
+torch>=2.3.0
+torchvision>=0.18.0
+onnx>=1.16.0
+onnxscript>=0.1.0
+optuna>=3.6.0
+nbformat>=5.10.0

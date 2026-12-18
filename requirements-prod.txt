@@ -1,0 +1,21 @@
+# Production CPU-only dependencies (<400 MB RAM, <350 MB Docker image)
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+jinja2==3.1.5
+pydantic==2.10.4
+pydantic-settings==2.7.0
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+python-dotenv==1.0.1
+psutil==6.1.1
+
+# CPU ML Inference & Image Validation
+numpy==2.2.2
+scipy==1.15.1
+scikit-learn==1.6.1
+lightgbm==4.5.0
+onnxruntime==1.20.1
+Pillow==11.1.0
+imagehash==4.3.1
+joblib==1.4.2
