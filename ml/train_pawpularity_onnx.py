@@ -235,11 +235,9 @@ def train_and_export_onnx(
     import torch.nn as nn
     import torch.nn.functional as F
     from onnxruntime.quantization import (
-        CalibrationDataReader,
-        QuantFormat,
         QuantType,
         quant_pre_process,
-        quantize_static,
+        quantize_dynamic,
     )
     from torch.utils.data import DataLoader, TensorDataset
     from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
@@ -265,7 +263,7 @@ def train_and_export_onnx(
             embedding = F.normalize(raw_emb, p=2.0, dim=1)
             score_0_100 = torch.sigmoid(self.pawpularity_head(embedding)) * 100.0
             flag_logits = self.flags_head(embedding)
-            species_logits = self.species_head(embedding)
+            species_logits = self.species_head(embedding) * 6.0
             return score_0_100.squeeze(-1), flag_logits, embedding, species_logits
 
     x_np, y_score_np, y_flags_np, y_species_np, data_source = load_pawpularity_samples(
@@ -313,7 +311,7 @@ def train_and_export_onnx(
             valid_sp = bsp >= 0
             loss = loss_reg + 0.35 * loss_cls
             if valid_sp.any():
-                loss = loss + 0.25 * F.cross_entropy(pred_species[valid_sp], bsp[valid_sp])
+                loss = loss + 0.60 * F.cross_entropy(pred_species[valid_sp], bsp[valid_sp])
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
@@ -344,20 +342,9 @@ def train_and_export_onnx(
     prep_onnx_path = FP32_ONNX_PATH.with_name("pawpularity_mobilenetv3_prep.onnx")
     quant_pre_process(str(FP32_ONNX_PATH), str(prep_onnx_path))
 
-    class _ArrayCalibrationReader(CalibrationDataReader):
-        def __init__(self, samples: np.ndarray) -> None:
-            self._items = iter({"image": samples[i : i + 1]} for i in range(len(samples)))
-
-        def get_next(self) -> dict[str, np.ndarray] | None:
-            return next(self._items, None)
-
-    calib_samples = x_tr[: min(64, len(x_tr))]
-    quantize_static(
+    quantize_dynamic(
         model_input=str(prep_onnx_path),
         model_output=str(INT8_ONNX_PATH),
-        calibration_data_reader=_ArrayCalibrationReader(calib_samples),
-        quant_format=QuantFormat.QDQ,
-        activation_type=QuantType.QUInt8,
         weight_type=QuantType.QInt8,
     )
     if prep_onnx_path.exists():
