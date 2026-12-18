@@ -22,53 +22,20 @@
     "photo_quality_proxy": 0.42
   },
   "expected_uplift": {
-    "baseline_adoption_prob": 0.269335,
-    "projected_combined_prob": 0.882285,
-    "total_bundle_cost_cents": 1400,
+    "baseline_adoption_prob": 0.236638,
+    "projected_combined_prob": 0.236638,
+    "total_bundle_cost_cents": 300,
     "bounties": [
       {
         "bounty_type": "photo_retake",
         "title": "Clear-Eye Studio Photo Retake",
         "cost_cents": 300,
         "cost_usd": 3.0,
-        "predicted_prob_before": 0.269335,
-        "predicted_prob_after": 0.447077,
-        "delta_prob": 0.177742,
-        "lift_per_dollar": 0.059247,
-        "explanation_text": "Adding clear daylight eye-level photos raises predicted 30-day adoption odds from 26.9% to 44.7% (+17.8 pts for $3.00)."
-      },
-      {
-        "bounty_type": "vaccination",
-        "title": "Core Vaccine Pack",
-        "cost_cents": 600,
-        "cost_usd": 6.0,
-        "predicted_prob_before": 0.269335,
-        "predicted_prob_after": 0.375351,
-        "delta_prob": 0.106016,
-        "lift_per_dollar": 0.017669,
-        "explanation_text": "Completing core vaccinations raises predicted 30-day adoption odds from 26.9% to 37.5% (+10.6 pts for $6.00)."
-      },
-      {
-        "bounty_type": "deworming",
-        "title": "Deworming & Flea Course",
-        "cost_cents": 500,
-        "cost_usd": 5.0,
-        "predicted_prob_before": 0.269335,
-        "predicted_prob_after": 0.355497,
-        "delta_prob": 0.086162,
-        "lift_per_dollar": 0.017232,
-        "explanation_text": "Verified deworming treatment increases predicted 30-day adoption odds from 26.9% to 35.5% (+8.6 pts for $5.00)."
-      },
-      {
-        "bounty_type": "sterilization",
-        "title": "Spay / Neuter Voucher",
-        "cost_cents": 1500,
-        "cost_usd": 15.0,
-        "predicted_prob_before": 0.269335,
-        "predicted_prob_after": 0.471935,
-        "delta_prob": 0.2026,
-        "lift_per_dollar": 0.013507,
-        "explanation_text": "Pre-adoption sterilization increases predicted 30-day adoption odds from 26.9% to 47.2% (+20.3 pts for $15.00)."
+        "predicted_prob_before": 0.236638,
+        "predicted_prob_after": 0.252663,
+        "delta_prob": 0.016025,
+        "lift_per_dollar": 0.005342,
+        "explanation_text": "Adding clear daylight eye-level photos raises predicted 30-day adoption odds from 23.7% to 25.3% (+1.6 pts for $3.00)."
       }
     ]
   },
@@ -77,34 +44,34 @@
     130,
     145
   ],
-  "expected_pawpularity": 47.21365737915039,
+  "expected_pawpularity": 55.755592346191406,
   "expected_flag_logits": [
-    -0.1651659458875656,
-    -0.17973941564559937,
-    0.12144554406404495,
-    -0.015787921845912933,
-    -0.08015406131744385,
-    -0.16395148634910583,
-    -0.17488159239292145,
-    -0.13966238498687744,
-    -0.035219207406044006,
-    -0.0206457432359457,
-    0.07165287435054779,
-    0.02671802043914795
+    1.3442960977554321,
+    -0.558579683303833,
+    -1.2409926652908325,
+    -0.9415565133094788,
+    1.3779211044311523,
+    1.300092339515686,
+    1.120582103729248,
+    1.370627760887146,
+    0.8873428702354431,
+    0.8696252107620239,
+    1.1332683563232422,
+    1.2579822540283203
   ],
   "expected_embedding_head8": [
-    -0.014324522577226162,
-    -0.03760187327861786,
-    0.10922448337078094,
-    0.06446035206317902,
-    -0.005371695850044489,
-    0.03043960966169834,
-    0.09131883084774017,
-    -0.09669052809476852
+    0.04185742884874344,
+    0.10776574164628983,
+    0.005084976553916931,
+    0.13137780129909515,
+    -0.0075293853878974915,
+    -0.0024085156619548798,
+    -0.11192215234041214,
+    0.12042143195867538
   ],
   "expected_species_logits": [
-    0.08610092848539352,
-    -0.23085030913352966,
-    -0.16346697509288788
+    -1.0491116046905518,
+    -0.6717996597290039,
+    3.347047805786133
   ]
 }
