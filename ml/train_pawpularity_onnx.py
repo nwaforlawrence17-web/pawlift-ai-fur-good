@@ -346,6 +346,7 @@ def train_and_export_onnx(
         model_input=str(prep_onnx_path),
         model_output=str(INT8_ONNX_PATH),
         weight_type=QuantType.QInt8,
+        op_types_to_quantize=["MatMul", "Gemm"],
     )
     if prep_onnx_path.exists():
         prep_onnx_path.unlink()
