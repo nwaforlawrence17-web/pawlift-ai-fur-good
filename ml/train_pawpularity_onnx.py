@@ -143,16 +143,24 @@ def load_pawpularity_samples(
                     y_species.append(0 if sp_type == 1 else 1)
                     added += 1
 
-        # Optional non-pet ("Other") images directory
+        # Optional non-pet ("Other") images directory (recursively scans subfolders)
         if non_pet_dir is not None and non_pet_dir.exists():
             mean_score = float(np.mean(y_score)) if y_score else 0.25
             mean_flags = [0.0] * len(PAWPULARITY_FLAGS)
-            for p_other in sorted(non_pet_dir.glob("*.jpg"))[: max_samples // 4]:
-                with Image.open(p_other) as im:
-                    x_list.append(preprocess_image_nchw(im)[0])
-                y_score.append(mean_score)
-                y_flags.append(mean_flags)
-                y_species.append(2)
+            other_paths = sorted(
+                p
+                for p in non_pet_dir.rglob("*")
+                if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+            )
+            if other_paths:
+                rng_other = np.random.default_rng(42)
+                rng_other.shuffle(other_paths)
+                for p_other in other_paths[: max_samples // 4]:
+                    with Image.open(p_other) as im:
+                        x_list.append(preprocess_image_nchw(im)[0])
+                    y_score.append(mean_score)
+                    y_flags.append(mean_flags)
+                    y_species.append(2)
 
         return (
             np.asarray(x_list, dtype=np.float32),
