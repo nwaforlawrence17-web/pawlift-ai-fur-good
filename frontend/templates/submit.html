@@ -118,7 +118,18 @@
               </button>
             </div>
           </div>
-          <p x-show="photoNote" x-cloak class="text-[11px] font-semibold text-emerald-700 dark:text-cyan-300 mt-1.5" x-text="photoNote"></p>
+          <p x-show="photoNote && !photoPreviewUrl" x-cloak class="text-[11px] font-semibold text-emerald-700 dark:text-cyan-300 mt-1.5" x-text="photoNote"></p>
+          <div x-show="photoPreviewUrl" x-cloak class="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 dark:border-emerald-500/30 bg-slate-50 dark:bg-slate-950/70 p-2.5">
+            <img :src="photoPreviewUrl" alt="Selected pet preview" class="h-16 w-16 sm:h-20 sm:w-20 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-700" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="selectedFile?.name || 'Selected photo'"></div>
+              <p x-show="photoNote" class="text-[11px] font-semibold text-emerald-700 dark:text-cyan-300 mt-0.5" x-text="photoNote"></p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Ready for ONNX PawScore &amp; duplicate check</p>
+            </div>
+            <button type="button" @click="clearPhoto()" class="shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              Remove
+            </button>
+          </div>
         </div>
 
         <input type="text" x-model="honeypot" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
@@ -219,6 +230,7 @@ function rescuerSubmitApp() {
       description: "Gentle street rescue near Ipoh market, playful with caretakers and eager for a family.",
     },
     selectedFile: null,
+    photoPreviewUrl: "",
     photoNote: "",
     honeypot: "",
     loading: false,
@@ -246,6 +258,23 @@ function rescuerSubmitApp() {
       });
     },
 
+    _setPreview(file) {
+      if (this.photoPreviewUrl) {
+        URL.revokeObjectURL(this.photoPreviewUrl);
+        this.photoPreviewUrl = "";
+      }
+      if (file) {
+        this.photoPreviewUrl = URL.createObjectURL(file);
+      }
+    },
+
+    clearPhoto() {
+      this._setPreview(null);
+      this.selectedFile = null;
+      this.photoNote = "";
+      this.errorMsg = "";
+    },
+
     async _loadPhotoFile(f) {
       if (window.PawLiftMedia && typeof window.PawLiftMedia.preparePhotoForUpload === "function") {
         const prepared = await window.PawLiftMedia.preparePhotoForUpload(f, {
@@ -255,17 +284,21 @@ function rescuerSubmitApp() {
         if (!prepared.ok) {
           this.errorMsg = prepared.error || "Could not prepare photo.";
           this.selectedFile = null;
+          this._setPreview(null);
           return;
         }
         this.selectedFile = prepared.file;
         this.photoNote = prepared.note || "";
+        this._setPreview(prepared.file);
       } else {
         if (f.size > 5 * 1024 * 1024) {
           this.errorMsg = "File exceeds 5 MB limit.";
           this.selectedFile = null;
+          this._setPreview(null);
           return;
         }
         this.selectedFile = f;
+        this._setPreview(f);
       }
     },
 
@@ -287,10 +320,12 @@ function rescuerSubmitApp() {
         if (prepared.ok) {
           this.selectedFile = prepared.file;
           this.photoNote = prepared.note || "";
+          this._setPreview(prepared.file);
           return;
         }
       }
       this.selectedFile = sampleFile;
+      this._setPreview(sampleFile);
     },
 
     async previewUplift() {
