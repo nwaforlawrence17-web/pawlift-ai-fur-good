@@ -5,7 +5,7 @@
     "external_pet_id": "SYNTH-PET-001",
     "name": "RescuePet-1",
     "species": 1,
-    "predicted_pawpularity": 52.27
+    "predicted_pawpularity": 43.44
   },
   {
     "row_index": 1,
@@ -13,7 +13,7 @@
     "external_pet_id": "SYNTH-PET-002",
     "name": "RescuePet-2",
     "species": 1,
-    "predicted_pawpularity": 54.44
+    "predicted_pawpularity": 37.81
   },
   {
     "row_index": 2,
@@ -21,7 +21,7 @@
     "external_pet_id": "SYNTH-PET-003",
     "name": "RescuePet-3",
     "species": 1,
-    "predicted_pawpularity": 43.96
+    "predicted_pawpularity": 40.47
   },
   {
     "row_index": 3,
@@ -29,7 +29,7 @@
     "external_pet_id": "SYNTH-PET-004",
     "name": "RescuePet-4",
     "species": 1,
-    "predicted_pawpularity": 44.57
+    "predicted_pawpularity": 43.09
   },
   {
     "row_index": 4,
@@ -37,7 +37,7 @@
     "external_pet_id": "SYNTH-PET-005",
     "name": "RescuePet-5",
     "species": 1,
-    "predicted_pawpularity": 48.13
+    "predicted_pawpularity": 42.46
   },
   {
     "row_index": 5,
@@ -45,7 +45,7 @@
     "external_pet_id": "SYNTH-PET-006",
     "name": "RescuePet-6",
     "species": 1,
-    "predicted_pawpularity": 44.52
+    "predicted_pawpularity": 43.81
   },
   {
     "row_index": 6,
@@ -53,7 +53,7 @@
     "external_pet_id": "SYNTH-PET-007",
     "name": "RescuePet-7",
     "species": 1,
-    "predicted_pawpularity": 48.55
+    "predicted_pawpularity": 41.07
   },
   {
     "row_index": 7,
@@ -61,7 +61,7 @@
     "external_pet_id": "SYNTH-PET-008",
     "name": "RescuePet-8",
     "species": 1,
-    "predicted_pawpularity": 45.35
+    "predicted_pawpularity": 40.21
   },
   {
     "row_index": 8,
@@ -69,7 +69,7 @@
     "external_pet_id": "SYNTH-PET-009",
     "name": "RescuePet-9",
     "species": 1,
-    "predicted_pawpularity": 51.56
+    "predicted_pawpularity": 41.2
   },
   {
     "row_index": 9,
@@ -77,7 +77,7 @@
     "external_pet_id": "SYNTH-PET-010",
     "name": "RescuePet-10",
     "species": 1,
-    "predicted_pawpularity": 44.23
+    "predicted_pawpularity": 39.44
   },
   {
     "row_index": 10,
@@ -85,7 +85,7 @@
     "external_pet_id": "SYNTH-PET-011",
     "name": "RescuePet-11",
     "species": 1,
-    "predicted_pawpularity": 56.64
+    "predicted_pawpularity": 42.65
   },
   {
     "row_index": 11,
@@ -93,7 +93,7 @@
     "external_pet_id": "SYNTH-PET-012",
     "name": "RescuePet-12",
     "species": 1,
-    "predicted_pawpularity": 46.5
+    "predicted_pawpularity": 37.18
   },
   {
     "row_index": 12,
@@ -101,7 +101,7 @@
     "external_pet_id": "SYNTH-PET-013",
     "name": "RescuePet-13",
     "species": 1,
-    "predicted_pawpularity": 49.23
+    "predicted_pawpularity": 41.66
   },
   {
     "row_index": 13,
@@ -109,7 +109,7 @@
     "external_pet_id": "SYNTH-PET-014",
     "name": "RescuePet-14",
     "species": 1,
-    "predicted_pawpularity": 44.47
+    "predicted_pawpularity": 42.8
   },
   {
     "row_index": 14,
@@ -117,7 +117,7 @@
     "external_pet_id": "SYNTH-PET-015",
     "name": "RescuePet-15",
     "species": 1,
-    "predicted_pawpularity": 47.45
+    "predicted_pawpularity": 42.29
   },
   {
     "row_index": 15,
@@ -125,7 +125,7 @@
     "external_pet_id": "SYNTH-PET-016",
     "name": "RescuePet-16",
     "species": 1,
-    "predicted_pawpularity": 44.51
+    "predicted_pawpularity": 38.98
   },
   {
     "row_index": 16,
@@ -133,7 +133,7 @@
     "external_pet_id": "SYNTH-PET-017",
     "name": "RescuePet-17",
     "species": 1,
-    "predicted_pawpularity": 46.5
+    "predicted_pawpularity": 43.27
   },
   {
     "row_index": 17,
@@ -141,7 +141,7 @@
     "external_pet_id": "SYNTH-PET-018",
     "name": "RescuePet-18",
     "species": 1,
-    "predicted_pawpularity": 56.28
+    "predicted_pawpularity": 38.97
   },
   {
     "row_index": 18,
@@ -149,7 +149,7 @@
     "external_pet_id": "SYNTH-PET-019",
     "name": "RescuePet-19",
     "species": 1,
-    "predicted_pawpularity": 46.0
+    "predicted_pawpularity": 40.26
   },
   {
     "row_index": 19,
@@ -157,7 +157,7 @@
     "external_pet_id": "SYNTH-PET-020",
     "name": "RescuePet-20",
     "species": 1,
-    "predicted_pawpularity": 51.52
+    "predicted_pawpularity": 39.39
   },
   {
     "row_index": 20,
@@ -165,7 +165,7 @@
     "external_pet_id": "SYNTH-PET-021",
     "name": "RescuePet-21",
     "species": 1,
-    "predicted_pawpularity": 48.59
+    "predicted_pawpularity": 41.36
   },
   {
     "row_index": 21,
@@ -173,7 +173,7 @@
     "external_pet_id": "SYNTH-PET-022",
     "name": "RescuePet-22",
     "species": 1,
-    "predicted_pawpularity": 56.48
+    "predicted_pawpularity": 38.31
   },
   {
     "row_index": 22,
@@ -181,7 +181,7 @@
     "external_pet_id": "SYNTH-PET-023",
     "name": "RescuePet-23",
     "species": 1,
-    "predicted_pawpularity": 45.2
+    "predicted_pawpularity": 41.4
   },
   {
     "row_index": 23,
@@ -189,7 +189,7 @@
     "external_pet_id": "SYNTH-PET-024",
     "name": "RescuePet-24",
     "species": 1,
-    "predicted_pawpularity": 51.8
+    "predicted_pawpularity": 38.6
   },
   {
     "row_index": 24,
@@ -197,7 +197,7 @@
     "external_pet_id": "SYNTH-PET-025",
     "name": "RescuePet-25",
     "species": 1,
-    "predicted_pawpularity": 50.58
+    "predicted_pawpularity": 42.75
   },
   {
     "row_index": 25,
@@ -205,7 +205,7 @@
     "external_pet_id": "SYNTH-PET-026",
     "name": "RescuePet-26",
     "species": 2,
-    "predicted_pawpularity": 42.56
+    "predicted_pawpularity": 37.32
   },
   {
     "row_index": 26,
@@ -213,7 +213,7 @@
     "external_pet_id": "SYNTH-PET-027",
     "name": "RescuePet-27",
     "species": 2,
-    "predicted_pawpularity": 50.56
+    "predicted_pawpularity": 39.61
   },
   {
     "row_index": 27,
@@ -221,7 +221,7 @@
     "external_pet_id": "SYNTH-PET-028",
     "name": "RescuePet-28",
     "species": 2,
-    "predicted_pawpularity": 44.28
+    "predicted_pawpularity": 40.6
   },
   {
     "row_index": 28,
@@ -229,7 +229,7 @@
     "external_pet_id": "SYNTH-PET-029",
     "name": "RescuePet-29",
     "species": 2,
-    "predicted_pawpularity": 47.82
+    "predicted_pawpularity": 40.64
   },
   {
     "row_index": 29,
@@ -237,7 +237,7 @@
     "external_pet_id": "SYNTH-PET-030",
     "name": "RescuePet-30",
     "species": 2,
-    "predicted_pawpularity": 44.24
+    "predicted_pawpularity": 38.73
   },
   {
     "row_index": 30,
@@ -245,7 +245,7 @@
     "external_pet_id": "SYNTH-PET-031",
     "name": "RescuePet-31",
     "species": 2,
-    "predicted_pawpularity": 49.11
+    "predicted_pawpularity": 40.18
   },
   {
     "row_index": 31,
@@ -253,7 +253,7 @@
     "external_pet_id": "SYNTH-PET-032",
     "name": "RescuePet-32",
     "species": 2,
-    "predicted_pawpularity": 43.59
+    "predicted_pawpularity": 39.71
   },
   {
     "row_index": 32,
@@ -261,7 +261,7 @@
     "external_pet_id": "SYNTH-PET-033",
     "name": "RescuePet-33",
     "species": 2,
-    "predicted_pawpularity": 50.21
+    "predicted_pawpularity": 38.74
   },
   {
     "row_index": 33,
@@ -269,7 +269,7 @@
     "external_pet_id": "SYNTH-PET-034",
     "name": "RescuePet-34",
     "species": 2,
-    "predicted_pawpularity": 43.86
+    "predicted_pawpularity": 38.06
   },
   {
     "row_index": 34,
@@ -277,7 +277,7 @@
     "external_pet_id": "SYNTH-PET-035",
     "name": "RescuePet-35",
     "species": 2,
-    "predicted_pawpularity": 50.5
+    "predicted_pawpularity": 40.59
   },
   {
     "row_index": 35,
@@ -285,7 +285,7 @@
     "external_pet_id": "SYNTH-PET-036",
     "name": "RescuePet-36",
     "species": 2,
-    "predicted_pawpularity": 43.17
+    "predicted_pawpularity": 37.64
   },
   {
     "row_index": 36,
@@ -293,7 +293,7 @@
     "external_pet_id": "SYNTH-PET-037",
     "name": "RescuePet-37",
     "species": 2,
-    "predicted_pawpularity": 53.93
+    "predicted_pawpularity": 40.56
   },
   {
     "row_index": 37,
@@ -301,7 +301,7 @@
     "external_pet_id": "SYNTH-PET-038",
     "name": "RescuePet-38",
     "species": 2,
-    "predicted_pawpularity": 45.0
+    "predicted_pawpularity": 37.21
   },
   {
     "row_index": 38,
@@ -309,7 +309,7 @@
     "external_pet_id": "SYNTH-PET-039",
     "name": "RescuePet-39",
     "species": 2,
-    "predicted_pawpularity": 51.47
+    "predicted_pawpularity": 39.29
   },
   {
     "row_index": 39,
@@ -317,7 +317,7 @@
     "external_pet_id": "SYNTH-PET-040",
     "name": "RescuePet-40",
     "species": 2,
-    "predicted_pawpularity": 45.74
+    "predicted_pawpularity": 38.81
   },
   {
     "row_index": 40,
@@ -325,7 +325,7 @@
     "external_pet_id": "SYNTH-PET-041",
     "name": "RescuePet-41",
     "species": 2,
-    "predicted_pawpularity": 49.06
+    "predicted_pawpularity": 40.03
   },
   {
     "row_index": 41,
@@ -333,7 +333,7 @@
     "external_pet_id": "SYNTH-PET-042",
     "name": "RescuePet-42",
     "species": 2,
-    "predicted_pawpularity": 42.8
+    "predicted_pawpularity": 37.49
   },
   {
     "row_index": 42,
@@ -341,7 +341,7 @@
     "external_pet_id": "SYNTH-PET-043",
     "name": "RescuePet-43",
     "species": 2,
-    "predicted_pawpularity": 54.44
+    "predicted_pawpularity": 40.37
   },
   {
     "row_index": 43,
@@ -349,7 +349,7 @@
     "external_pet_id": "SYNTH-PET-044",
     "name": "RescuePet-44",
     "species": 2,
-    "predicted_pawpularity": 43.19
+    "predicted_pawpularity": 37.2
   },
   {
     "row_index": 44,
@@ -357,7 +357,7 @@
     "external_pet_id": "SYNTH-PET-045",
     "name": "RescuePet-45",
     "species": 2,
-    "predicted_pawpularity": 48.41
+    "predicted_pawpularity": 38.34
   },
   {
     "row_index": 45,
@@ -365,7 +365,7 @@
     "external_pet_id": "SYNTH-PET-046",
     "name": "RescuePet-46",
     "species": 2,
-    "predicted_pawpularity": 43.54
+    "predicted_pawpularity": 37.72
   },
   {
     "row_index": 46,
@@ -373,7 +373,7 @@
     "external_pet_id": "SYNTH-PET-047",
     "name": "RescuePet-47",
     "species": 2,
-    "predicted_pawpularity": 53.4
+    "predicted_pawpularity": 41.2
   },
   {
     "row_index": 47,
@@ -381,7 +381,7 @@
     "external_pet_id": "SYNTH-PET-048",
     "name": "RescuePet-48",
     "species": 2,
-    "predicted_pawpularity": 51.37
+    "predicted_pawpularity": 38.05
   },
   {
     "row_index": 48,
@@ -389,7 +389,7 @@
     "external_pet_id": "SYNTH-PET-049",
     "name": "RescuePet-49",
     "species": 2,
-    "predicted_pawpularity": 50.53
+    "predicted_pawpularity": 38.71
   },
   {
     "row_index": 49,
@@ -397,6 +397,6 @@
     "external_pet_id": "SYNTH-PET-050",
     "name": "RescuePet-50",
     "species": 2,
-    "predicted_pawpularity": 42.34
+    "predicted_pawpularity": 37.52
   }
 ]

@@ -1,12 +1,12 @@
 {
   "data_source": "kaggle_official",
-  "num_train": 7200,
-  "num_val": 1800,
+  "num_train": 7000,
+  "num_val": 1750,
   "fp32_onnx_mb": 3.836,
   "int8_onnx_mb": 3.639,
-  "val_rmse_int8": 17.2314,
-  "fp32_vs_int8_mae_delta": 0.0123,
-  "species_val_acc_int8": 0.9324,
-  "single_image_p50_ms": 1.79,
-  "val_batch_ms": 4450.85
+  "val_rmse_int8": 15.5345,
+  "fp32_vs_int8_mae_delta": 0.0233,
+  "species_val_acc_int8": 0.935,
+  "single_image_p50_ms": 1.96,
+  "val_batch_ms": 4455.13
 }
