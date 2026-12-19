@@ -98,7 +98,7 @@
 
         <div>
           <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Appeal Description</label>
-          <textarea x-model="form.description" rows="3" maxlength="5000" placeholder="Share temperament, rescue story, and care needs..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2 text-sm"></textarea>
+          <textarea x-model="form.description" rows="3" maxlength="5000" placeholder="e.g., Friendly rescue found near Klang Valley market, gentle with people and ready for a loving home..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2 text-sm"></textarea>
         </div>
 
         <div>
@@ -191,6 +191,8 @@
               </div>
             </div>
 
+            <div x-show="submitResult.non_pet_warning && submitResult.species_warning" class="rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/45 p-3 text-xs text-amber-900 dark:text-amber-200 font-medium" x-text="submitResult.species_warning"></div>
+
             <template x-for="b in submitResult.bounties" :key="b.bounty_type">
               <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs">
                 <div class="font-bold text-slate-900 dark:text-white flex justify-between">
@@ -227,7 +229,7 @@ function rescuerSubmitApp() {
       dewormed: "2",
       sterilized: "2",
       health: "1",
-      description: "Gentle street rescue near Ipoh market, playful with caretakers and eager for a family.",
+      description: "",
     },
     selectedFile: null,
     photoPreviewUrl: "",

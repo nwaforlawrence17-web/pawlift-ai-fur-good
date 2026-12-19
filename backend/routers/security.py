@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/security", tags=["security"])
 
 @router.get("/pow-challenge", response_model=PowChallengeResponse)
 async def get_pow_challenge(
-    difficulty_bits: int = Query(default=DEFAULT_POW_DIFFICULTY_BITS, ge=8, le=18),
+    difficulty_bits: int = Query(default=DEFAULT_POW_DIFFICULTY_BITS, ge=DEFAULT_POW_DIFFICULTY_BITS, le=18),
 ) -> PowChallengeResponse:
     """Issue an HMAC-signed hashcash proof-of-work challenge for browser clients."""
     payload = pow_manager.issue_challenge(difficulty_bits=difficulty_bits)

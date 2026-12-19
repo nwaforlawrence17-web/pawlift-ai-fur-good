@@ -147,19 +147,11 @@ def compute_counterfactual_uplifts(
     candidate_records: list[dict[str, Any]] = [dict(pet_record)]
     applicable_specs: list[InterventionSpec] = []
 
-    combined_record = dict(pet_record)
     for spec in INTERVENTION_CATALOG:
         mutated = _apply_intervention(pet_record, spec.bounty_type)
         if mutated is not None:
             candidate_records.append(mutated)
             applicable_specs.append(spec)
-            applied = _apply_intervention(combined_record, spec.bounty_type)
-            if applied is not None:
-                combined_record = applied
-
-    has_combined = len(applicable_specs) > 1
-    if has_combined:
-        candidate_records.append(combined_record)
 
     probs = predict_adoption_probabilities(artifact, candidate_records)
     baseline_prob = float(probs[0])
@@ -196,9 +188,16 @@ def compute_counterfactual_uplifts(
     positive_bounties = [b for b in bounties if b["delta_prob"] >= min_delta]
     ranked_bounties = positive_bounties if positive_bounties else bounties
 
-    if has_combined:
-        projected_combined = float(probs[-1])
-        total_cost_cents = sum(b["cost_cents"] for b in ranked_bounties[:3])
+    if len(positive_specs) > 1:
+        combined_record = dict(pet_record)
+        for spec in positive_specs:
+            applied = _apply_intervention(combined_record, spec.bounty_type)
+            if applied is not None:
+                combined_record = applied
+        combined_prob = float(predict_adoption_probabilities(artifact, [combined_record])[0])
+        best_single = max(b["predicted_prob_after"] for b in positive_bounties)
+        projected_combined = max(combined_prob, best_single)
+        total_cost_cents = sum(b["cost_cents"] for b in positive_bounties[:3])
     elif ranked_bounties:
         projected_combined = ranked_bounties[0]["predicted_prob_after"]
         total_cost_cents = ranked_bounties[0]["cost_cents"]

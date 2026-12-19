@@ -337,6 +337,8 @@ class RescuerSubmitResponse(BaseModel):
     baseline_adoption_prob: float
     projected_adoption_prob: float
     bounties: list[BountyRecommendation]
+    non_pet_warning: bool = False
+    species_warning: str | None = None
 
 
 class SponsorPoolStatus(BaseModel):

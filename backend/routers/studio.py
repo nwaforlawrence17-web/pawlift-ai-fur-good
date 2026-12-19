@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import secrets
 
+import anyio
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +18,7 @@ from backend.schemas import (
     StudioBountySummary,
     StudioTwinProfile,
 )
-from backend.security import extract_client_hashes
+from backend.security import extract_client_hashes, log_abuse_event, rate_limiter
 from backend.validators import read_bounded_upload, validate_and_decode_image
 
 router = APIRouter(prefix="/api/studio", tags=["studio"])
@@ -51,9 +52,34 @@ async def analyze_studio_photo(
 ) -> StudioAnalyzeResponse:
     """Score a pet owner's photo, create a PetMoment, and reveal the closest Shelter Twin."""
     settings = get_settings()
+    ip_hash, fp_hash = extract_client_hashes(request)
+    allowed, retry_after = rate_limiter.check_and_record(
+        scope="studio_analyze",
+        identities=[ip_hash, fp_hash],
+        max_requests=30,
+        window_seconds=60,
+    )
+    if not allowed:
+        await log_abuse_event(
+            db,
+            event_type="rate_limit_blocked",
+            endpoint="/api/studio/analyze",
+            client_ip_hash=ip_hash,
+            device_fingerprint_hash=fp_hash,
+            severity="medium",
+            details={"scope": "studio_analyze", "retry_after_seconds": retry_after},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many photo analyses. Retry after {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     parsed_species = _parse_species_filter(species_filter)
     raw_bytes = await read_bounded_upload(file, max_bytes=settings.max_upload_bytes)
-    rgb_image, mime_type, _phash = validate_and_decode_image(raw_bytes)
+    rgb_image, mime_type, _phash = await anyio.to_thread.run_sync(
+        validate_and_decode_image, raw_bytes
+    )
 
     try:
         vision = await ml_engine.score_pet_photo_async(
@@ -104,7 +130,6 @@ async def analyze_studio_photo(
         .limit(1)
     )
 
-    ip_hash, fp_hash = extract_client_hashes(request)
     share_token = f"share-{secrets.token_hex(8)}"
     cosine_sim = float(top_twin["cosine_similarity"]) if top_twin else 0.75
     diagnostics_dict = {

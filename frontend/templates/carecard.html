@@ -201,6 +201,7 @@ function careCardApp() {
     breed: "Malaysian Mixed Breed",
     medicalNotes: "Microchipped · Friendly with kids · No allergies",
     selectedTwinId: TWIN_MAP.length ? TWIN_MAP[0].id : "",
+    momentId: null,
     estimate: null,
     unlocked: false,
     loading: false,
@@ -209,6 +210,15 @@ function careCardApp() {
     receipt: null,
 
     async init() {
+      const params = new URLSearchParams(window.location.search);
+      const qPet = params.get("pet");
+      const qSpecies = Number(params.get("species"));
+      const qTwin = params.get("twin");
+      const qMoment = params.get("moment");
+      if (qPet && qPet.trim()) this.petName = qPet.trim().slice(0, 60);
+      if (qSpecies === 1 || qSpecies === 2) this.species = qSpecies;
+      if (qTwin && TWIN_MAP.some((t) => t.id === qTwin)) this.selectedTwinId = qTwin;
+      if (qMoment && qMoment.trim()) this.momentId = qMoment.trim();
       await this.refreshEstimate();
       window.addEventListener("pawlift-theme-change", () => this.redrawCanvas());
     },
@@ -273,6 +283,7 @@ function careCardApp() {
             gross_amount_cents: 300,
             donor_alias: this.petName || "CareCard Member",
             apply_sponsor_match: false,
+            moment_id: this.momentId || null,
             hp_website: this.honeypot || null,
             ...pow,
           }),

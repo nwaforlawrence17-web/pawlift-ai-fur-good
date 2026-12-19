@@ -67,4 +67,6 @@ async def check_db_connection(
         latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
         return True, latency_ms, None
     except Exception as exc:  # noqa: BLE001 — health check must never crash
-        return False, None, f"{type(exc).__name__}: {exc}"
+        settings = get_settings()
+        detail = type(exc).__name__ if settings.app_env == "production" else f"{type(exc).__name__}: {exc}"
+        return False, None, detail

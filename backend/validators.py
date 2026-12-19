@@ -6,7 +6,7 @@ from io import BytesIO
 
 import imagehash
 from fastapi import HTTPException, UploadFile, status
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 # Guard against decompression bombs while keeping valid photos well within RAM limits.
 Image.MAX_IMAGE_PIXELS = 25_000_000
@@ -73,7 +73,8 @@ def validate_and_decode_image(raw_bytes: bytes) -> tuple[Image.Image, str, str]:
     try:
         with Image.open(BytesIO(raw_bytes)) as decoded:
             decoded.load()
-            rgb_image = decoded.convert("RGB")
+            transposed = ImageOps.exif_transpose(decoded)
+            rgb_image = transposed.convert("RGB")
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

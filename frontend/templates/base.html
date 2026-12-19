@@ -161,8 +161,8 @@
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <span class="font-bold text-emerald-400">🔍 Reviewer Telemetry:</span>
-        <span>Models: <strong class="text-white">QDQ INT8 MobileNetV3 (1.17 MB) + LightGBM (0.10 MB)</strong></span>
-        <span>RAM: <strong class="text-cyan-300" x-text="healthStats ? `${healthStats.memory_rss_mb} / ${healthStats.memory_ceiling_mb} MB` : '<130 / 400 MB'"></strong></span>
+        <span>Models: <strong class="text-white">INT8 MobileNetV3 (3.64 MB) + LightGBM (0.13 MB)</strong></span>
+        <span>RAM: <strong class="text-cyan-300" x-text="healthStats ? `${healthStats.memory_rss_mb} / ${healthStats.memory_ceiling_mb} MB` : '<160 / 400 MB'"></strong></span>
         <span>Image Gen Cost: <strong class="text-emerald-300">$0.00 (HTML5 Canvas)</strong></span>
         <span>DB: <strong :class="healthStats?.database_connected ? 'text-emerald-400' : 'text-amber-300'" x-text="healthStats?.database_connected ? `Connected (${healthStats.db_latency_ms} ms)` : 'Neon Postgres'"></strong></span>
       </div>

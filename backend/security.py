@@ -199,6 +199,7 @@ async def log_abuse_event(
     device_fingerprint_hash: str | None = None,
     severity: str = "medium",
     details: dict[str, Any] | None = None,
+    commit: bool = True,
 ) -> None:
     """Persist an anti-abuse event in abuse_audit_logs."""
     session.add(
@@ -211,8 +212,11 @@ async def log_abuse_event(
             details=details or {},
         )
     )
-    await session.commit()
-    read_cache.clear()
+    if commit:
+        await session.commit()
+        read_cache.clear()
+    else:
+        await session.flush()
 
 
 async def enforce_anti_bot_guards(

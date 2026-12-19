@@ -23,7 +23,7 @@
   },
   "expected_uplift": {
     "baseline_adoption_prob": 0.236638,
-    "projected_combined_prob": 0.236638,
+    "projected_combined_prob": 0.252663,
     "total_bundle_cost_cents": 300,
     "bounties": [
       {

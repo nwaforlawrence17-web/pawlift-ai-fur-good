@@ -63,10 +63,18 @@ async def get_uplift_feed(
     if species is not None:
         stmt = stmt.where(Pet.species == species)
     if search and search.strip():
-        term = f"%{search.strip()}%"
-        stmt = stmt.where(
-            Pet.name.ilike(term) | Pet.breed1.ilike(term) | Pet.description.ilike(term)
-        )
+        raw_term = search.strip()
+        term = f"%{raw_term}%"
+        try:
+            parsed_uuid = uuid.UUID(raw_term)
+            stmt = stmt.where(Pet.id == parsed_uuid)
+        except ValueError:
+            stmt = stmt.where(
+                Pet.name.ilike(term)
+                | Pet.breed1.ilike(term)
+                | Pet.description.ilike(term)
+                | Pet.external_pet_id.ilike(term)
+            )
 
     pets = (await db.scalars(stmt)).all()
     total_active = (

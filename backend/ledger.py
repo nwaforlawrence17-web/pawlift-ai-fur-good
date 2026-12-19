@@ -6,7 +6,7 @@ import asyncio
 import secrets
 import uuid
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -164,15 +164,15 @@ async def _lock_and_consume_sponsor_pool(
     device_fp_hash: str,
     strict_required: bool,
 ) -> tuple[uuid.UUID | None, int]:
-    """Lock SponsorPool FOR UPDATE, reset daily counter if needed, and enforce daily cap."""
+    """Lock SponsorPool(s) FOR UPDATE, reset daily counter if needed, and enforce daily cap."""
     stmt = select(SponsorPool).where(SponsorPool.is_active.is_(True))
     if sponsor_pool_id is not None:
         stmt = stmt.where(SponsorPool.id == sponsor_pool_id)
     else:
-        stmt = stmt.order_by(SponsorPool.remaining_budget_cents.desc()).limit(1)
+        stmt = stmt.order_by(SponsorPool.remaining_budget_cents.desc())
 
-    pool = await session.scalar(stmt.with_for_update())
-    if pool is None:
+    pools = (await session.scalars(stmt.with_for_update())).all()
+    if not pools:
         if strict_required:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -180,41 +180,51 @@ async def _lock_and_consume_sponsor_pool(
             )
         return None, 0
 
-    today = date.today()
-    if pool.last_reset_date < today:
-        pool.daily_spent_cents = 0
-        pool.last_reset_date = today
+    today = datetime.now(timezone.utc).date()
+    exhausted_pool_name = pools[0].sponsor_name
+    last_exceeds_daily = False
+    last_exceeds_total = False
 
-    amount_cents = requested_cents if requested_cents is not None else pool.match_per_share_cents
-    if amount_cents <= 0:
-        return None, 0
+    for pool in pools:
+        if pool.last_reset_date < today:
+            pool.daily_spent_cents = 0
+            pool.last_reset_date = today
 
-    exceeds_daily = (pool.daily_spent_cents + amount_cents) > pool.daily_cap_cents
-    exceeds_total = pool.remaining_budget_cents < amount_cents
-    if exceeds_daily or exceeds_total:
-        await log_abuse_event(
-            session,
-            event_type="daily_cap_enforced",
-            endpoint=endpoint,
-            client_ip_hash=client_ip_hash,
-            device_fingerprint_hash=device_fp_hash,
-            severity="medium",
-            details={
-                "sponsor_pool": pool.sponsor_name,
-                "exceeds_daily": exceeds_daily,
-                "exceeds_total": exceeds_total,
-            },
+        amount_cents = requested_cents if requested_cents is not None else pool.match_per_share_cents
+        if amount_cents <= 0:
+            continue
+
+        exceeds_daily = (pool.daily_spent_cents + amount_cents) > pool.daily_cap_cents
+        exceeds_total = pool.remaining_budget_cents < amount_cents
+        if not exceeds_daily and not exceeds_total:
+            pool.daily_spent_cents += amount_cents
+            pool.remaining_budget_cents -= amount_cents
+            return pool.id, amount_cents
+
+        exhausted_pool_name = pool.sponsor_name
+        last_exceeds_daily = exceeds_daily
+        last_exceeds_total = exceeds_total
+
+    await log_abuse_event(
+        session,
+        event_type="daily_cap_enforced",
+        endpoint=endpoint,
+        client_ip_hash=client_ip_hash,
+        device_fingerprint_hash=device_fp_hash,
+        severity="medium",
+        details={
+            "sponsor_pool": exhausted_pool_name,
+            "exceeds_daily": last_exceeds_daily,
+            "exceeds_total": last_exceeds_total,
+        },
+        commit=strict_required,
+    )
+    if strict_required:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Sponsor daily matching cap or total campaign budget reached.",
         )
-        if strict_required:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Sponsor daily matching cap or total campaign budget reached.",
-            )
-        return None, 0
-
-    pool.daily_spent_cents += amount_cents
-    pool.remaining_budget_cents -= amount_cents
-    return pool.id, amount_cents
+    return None, 0
 
 
 async def commit_pledge_transaction(

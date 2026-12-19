@@ -145,7 +145,7 @@ class Pet(Base):
     fee_myr: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     photo_amt: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    photo_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    photo_url: Mapped[str] = mapped_column(Text, nullable=False)
     photo_phash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     description_tfidf_sig: Mapped[str | None] = mapped_column(
         String(128), nullable=True

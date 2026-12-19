@@ -254,7 +254,7 @@ async def get_impact_telemetry(
     ]
 
     rss_mb = round(psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024), 2)
-    monthly_hosting_usd = 3.19  # Fly.io shared-cpu-1x 512MB ($3.19/mo) + Neon Free ($0.00/mo)
+    monthly_hosting_usd = 5.00 if os.getenv("RAILWAY_ENVIRONMENT") else 3.19
     monthly_ai_api_usd = 0.0    # Zero runtime LLM/Vision API calls + $0 Canvas cards
 
     resp = ImpactTelemetryResponse(

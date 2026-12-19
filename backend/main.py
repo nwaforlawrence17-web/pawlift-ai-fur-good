@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psutil
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
@@ -48,9 +48,23 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 @app.middleware("http")
 async def _static_js_revalidation(request: Request, call_next):
+    path = request.url.path
+    is_widget_cors = path.startswith("/api/widget/") or path.startswith("/embed/")
+    if is_widget_cors and request.method == "OPTIONS":
+        return Response(
+            status_code=status.HTTP_204_NO_CONTENT,
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, OPTIONS",
+                "Access-Control-Allow-Headers": "*",
+            },
+        )
     response = await call_next(request)
-    if request.url.path.startswith("/static/js/"):
+    if path.startswith("/static/js/"):
         response.headers.setdefault("Cache-Control", "no-cache")
+    if is_widget_cors:
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
     return response
 app.include_router(pages_router)
 app.include_router(feed_router)

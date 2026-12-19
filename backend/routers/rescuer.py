@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import uuid
+from io import BytesIO
 
+import anyio
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +43,16 @@ _COLOR_MAP = {
 
 def _color_to_code(color_name: str) -> int:
     return _COLOR_MAP.get(color_name.strip().lower(), 2)
+
+
+def _encode_thumbnail_data_url(rgb_image: Image.Image, max_edge: int = 320, quality: int = 72) -> str:
+    """Encode a compact JPEG data URI so uploaded rescuer photos persist without ephemeral disk."""
+    thumb = rgb_image.copy()
+    thumb.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+    buf = BytesIO()
+    thumb.save(buf, format="JPEG", quality=quality, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 def _breed_to_code(breed_name: str) -> int:
@@ -108,7 +122,9 @@ async def submit_rescuer_pet(
         raise
 
     try:
-        rgb_image, _mime, phash_hex = validate_and_decode_image(raw_bytes)
+        rgb_image, _mime, phash_hex = await anyio.to_thread.run_sync(
+            validate_and_decode_image, raw_bytes
+        )
     except HTTPException as exc:
         await log_abuse_event(
             db,
@@ -176,6 +192,7 @@ async def submit_rescuer_pet(
             else ("longest_waiting" if age_months >= 48 else "invisible_gem")
         )
         tfidf_sig = hashlib.sha256(description.strip().lower().encode()).hexdigest()[:32]
+        photo_data_url = _encode_thumbnail_data_url(rgb_image)
 
         pet = Pet(
             shelter_id=shelter.id,
@@ -197,7 +214,7 @@ async def submit_rescuer_pet(
             fee_myr=fee_myr,
             photo_amt=1,
             description=description.strip(),
-            photo_url="/static/seed/uploaded-intake.jpg",
+            photo_url=photo_data_url,
             photo_phash=phash_hex,
             description_tfidf_sig=tfidf_sig,
             baseline_adoption_prob=float(uplift["baseline_adoption_prob"]),
@@ -258,6 +275,8 @@ async def submit_rescuer_pet(
             baseline_adoption_prob=float(uplift["baseline_adoption_prob"]),
             projected_adoption_prob=float(uplift["projected_combined_prob"]),
             bounties=created_bounties,
+            non_pet_warning=bool(vision.get("non_pet_warning", False)),
+            species_warning=vision.get("species_warning"),
         )
     finally:
         rgb_image.close()
