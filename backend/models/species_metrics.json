@@ -1,0 +1,6 @@
+{
+  "dataset": "OxfordIIITPet + CIFAR10 (non-pet)",
+  "val_species_accuracy": 0.9763,
+  "int8_size_mb": 3.633,
+  "cpu_p50_ms": 1.86
+}

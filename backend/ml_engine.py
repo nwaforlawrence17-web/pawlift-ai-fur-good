@@ -28,6 +28,7 @@ from ml.preprocessing import (
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 ADOPTION_JOBLIB_PATH = MODELS_DIR / "adoption_lgbm.joblib"
 INT8_ONNX_PATH = MODELS_DIR / "pawpularity_mobilenetv3_int8.onnx"
+SPECIES_ONNX_PATH = MODELS_DIR / "species_mobilenetv3_int8.onnx"
 CATALOG_EMBEDDINGS_PATH = MODELS_DIR / "catalog_embeddings.npy"
 CATALOG_INDEX_PATH = MODELS_DIR / "catalog_index.json"
 
@@ -69,6 +70,7 @@ class PawLiftMLEngine:
         self.models_dir = models_dir
         self._adoption_bundle: dict[str, Any] | None = None
         self._ort_session: ort.InferenceSession | None = None
+        self._species_session: ort.InferenceSession | None = None
         self._catalog_embeddings: np.ndarray | None = None
         self._catalog_index: list[dict[str, Any]] = []
         self._cpu_limiter = anyio.CapacityLimiter(max(4, min(8, os.cpu_count() or 4)))
@@ -88,6 +90,7 @@ class PawLiftMLEngine:
 
         adoption_path = self.models_dir / "adoption_lgbm.joblib"
         onnx_path = self.models_dir / "pawpularity_mobilenetv3_int8.onnx"
+        species_onnx_path = self.models_dir / "species_mobilenetv3_int8.onnx"
         emb_path = self.models_dir / "catalog_embeddings.npy"
         index_path = self.models_dir / "catalog_index.json"
 
@@ -103,6 +106,13 @@ class PawLiftMLEngine:
             sess_options=sess_opts,
             providers=["CPUExecutionProvider"],
         )
+
+        if species_onnx_path.exists():
+            self._species_session = ort.InferenceSession(
+                str(species_onnx_path),
+                sess_options=sess_opts,
+                providers=["CPUExecutionProvider"],
+            )
 
         raw_emb = np.load(emb_path).astype(np.float32)
         norms = np.maximum(np.linalg.norm(raw_emb, axis=1, keepdims=True), 1e-12)
@@ -133,6 +143,10 @@ class PawLiftMLEngine:
         scores, flag_logits, embedding, species_logits = self._ort_session.run(
             None, {"image": tensor}
         )
+        if self._species_session is not None:
+            _, _, _, species_logits = self._species_session.run(
+                None, {"image": tensor}
+            )
 
         raw_score = float(np.clip(scores[0], 0.0, 100.0))
         logits_vec = flag_logits[0].astype(np.float64)

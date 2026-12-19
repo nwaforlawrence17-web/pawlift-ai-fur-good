@@ -145,5 +145,9 @@ def test_notebook_parity_reference_within_1e5() -> None:
     assert abs(float(paw_score[0]) - fixture["expected_pawpularity"]) < 1e-5
     assert np.max(np.abs(flag_logits[0] - np.asarray(fixture["expected_flag_logits"]))) < 1e-5
     if "expected_species_logits" in fixture:
+        species_model_name = fixture.get("species_model")
+        if species_model_name and (MODELS_DIR / species_model_name).exists():
+            sp_sess = ort.InferenceSession(str(MODELS_DIR / species_model_name), providers=["CPUExecutionProvider"])
+            _, _, _, species_logits = sp_sess.run(None, {"image": preprocess_image_nchw(img)})
         assert np.max(np.abs(species_logits[0] - np.asarray(fixture["expected_species_logits"]))) < 1e-5
     assert np.max(np.abs(emb[0][:8] - np.asarray(fixture["expected_embedding_head8"]))) < 1e-5

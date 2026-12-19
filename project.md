@@ -124,7 +124,7 @@ Never commit `.env` or secret values to Git. Set these in `.env` locally, **Cola
 
 > Both `DATABASE_URL` and `SECRET_SALT` can be rotated anytime without code changes. If switching to a brand-new empty PostgreSQL database, run `python -m scripts.seed_db` once to initialize tables and seed data.
 >
-> **Planned Security Rotation:** After live testing on Google Colab is finalized (and before the end of 2026), rotate `DATABASE_URL` (Neon password/credentials) and `SECRET_SALT` in `.env` and production host secrets before deploying to always-on hosting (Fly.io or Railway).
+> **Planned Security Rotation:** After live testing and GPU training on Google Colab are finalized (and before the end of 2026), rotate `DATABASE_URL` (Neon password/credentials), `SECRET_SALT`, and any Kaggle API / temporary secret keys shared during development or testing before deploying to always-on hosting (Fly.io or Railway).
 
 ### Common Commands (`pawlift/`)
 ```powershell
