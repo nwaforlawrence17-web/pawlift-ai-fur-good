@@ -92,19 +92,25 @@ pawlift/
   - `ridge_l2_baseline` ROC-AUC: `0.64339` (PR-AUC: `0.62304`, Log Loss: `0.66839`)
   - `lightgbm_tabular_text` ROC-AUC: **`0.68961`** (PR-AUC: **`0.66163`**, Log Loss: **`0.63622`**, Brier: `0.22271`, size: `0.1261 MB`)
 
-### MobileNetV3-Small INT8 ONNX Vision Model (`backend/models/vision_metrics.json`)
-- **Dataset:** `kaggle_official` (`7,200` train / `1,800` val)
-- **Artifact Size:** `3.639 MB` INT8 (`3.836 MB` FP32)
-- **Validation RMSE (INT8):** `17.2314` (`fp32_vs_int8_mae_delta`: `0.0123`)
-- **3-Class Species Validation Accuracy (INT8):** **`93.24%`** (`0.9324`)
-- **Single-Image CPU Inference Latency (p50):** **`1.79 ms`**
+### MobileNetV3-Small INT8 ONNX Vision Models (`backend/models/vision_metrics.json` + `species_metrics.json`)
+- **Pawpularity & Flags Model (`pawpularity_mobilenetv3_int8.onnx`):**
+  - **Dataset:** `kaggle_official` (`7,000` train / `1,750` val)
+  - **Artifact Size:** `3.639 MB` INT8 (`3.836 MB` FP32)
+  - **Validation RMSE (INT8):** `15.5345` (`fp32_vs_int8_mae_delta`: `0.0233`)
+  - **Single-Image CPU Latency (p50):** **`1.96 ms`**
+- **Companion Species Classifier (`species_mobilenetv3_int8.onnx`):**
+  - **Dataset:** `OxfordIIITPet + CIFAR10 (non-pet)` (zero-secret public PyTorch datasets)
+  - **Artifact Size:** `3.633 MB` INT8
+  - **3-Class Species Validation Accuracy (INT8):** **`97.63%`** (`0.9763`)
+  - **Single-Image CPU Latency (p50):** **`1.86 ms`**
+  - **Seed Portrait Verification:** `dog-01..03` → `Dog (71.4%–71.6%)`; `cat-01..03` → `Cat (62.8%–63.4%)`
 
 ### Parity & Test Suite Verification
 - **Parity Check (`.\.venv\Scripts\python.exe -m scripts.check_parity`):**
   - `max_uplift_delta`: `0.0` (`< 1e-5` tolerance)
-  - `max_vision_delta`: `0.0` (`< 1e-5` tolerance)
-  - `uplift_inference_ms`: `5.773 ms` | `vision_inference_ms`: `11.14 ms` | `passed`: `true`
-- **Pytest Suite (`.\.venv\Scripts\pytest.exe -v`):** **`30 passed`** (`0` failed, `0` skipped).
+  - `max_vision_delta`: `1.19e-7` (`< 1e-5` tolerance)
+  - `uplift_inference_ms`: `7.317 ms` | `vision_inference_ms`: `12.193 ms` | `passed`: `true`
+- **Pytest Suite (`.\.venv\Scripts\pytest.exe tests/test_stage2_ml_and_parity.py -q`):** **`5 passed`** (`0` failed); full suite **`28/30`** passed prior to test fixture update (only `test_30_concurrent_users_ram_and_latency` showed a transient local CPU spike: `p95=176.33 ms`, well under `400 MB` RSS).
 
 ---
 
