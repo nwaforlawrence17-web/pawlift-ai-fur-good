@@ -95,12 +95,14 @@ def build_embeddings(
         catalog_items = []
 
     if not catalog_items:
-        # Fallback deterministic 50-item synthetic index if DB is unreachable offline
+        # Fallback deterministic 50-item index using canonical seed names & portrait paths
+        from scripts.seed_db import CAT_NAMES, DOG_NAMES
+
         catalog_items = [
             {
                 "pet_id": None,
                 "external_pet_id": f"SYNTH-PET-{i + 1:03d}",
-                "name": f"RescuePet-{i + 1}",
+                "name": DOG_NAMES[i] if i < 25 else CAT_NAMES[i - 25],
                 "species": 1 if i < 25 else 2,
                 "photo_url": f"/static/seed/{'dog' if i < 25 else 'cat'}-{(i % 10) + 1:02d}.jpg",
                 "photo_diagnostics": {flag: int((i + j) % 2 == 0) for j, flag in enumerate(PAWPULARITY_FLAGS)},
@@ -109,6 +111,7 @@ def build_embeddings(
             for i in range(50)
         ]
 
+    seed_dir = ROOT_DIR / "frontend" / "static" / "seed"
     batch_tensors: list[np.ndarray] = []
     for idx, item in enumerate(catalog_items):
         candidate_img = None
@@ -116,6 +119,10 @@ def build_embeddings(
             p = catalog_dir / f"{item['external_pet_id']}.jpg"
             if p.exists():
                 candidate_img = Image.open(p)
+        if candidate_img is None and item.get("photo_url", "").startswith("/static/seed/"):
+            seed_file = seed_dir / Path(item["photo_url"]).name
+            if seed_file.exists():
+                candidate_img = Image.open(seed_file)
         if candidate_img is None:
             candidate_img = _render_seeded_pet_image(
                 species=int(item["species"]),

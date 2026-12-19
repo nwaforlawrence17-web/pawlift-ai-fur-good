@@ -58,17 +58,41 @@ from ml.train_pawpularity_onnx import train_and_export_onnx
 from ml.counterfactual import compute_counterfactual_uplifts
 from ml.build_catalog_embeddings import build_embeddings
 
-# Auto-detect Kaggle input directories; fall back to synthetic smoke distribution only if absent
-KAGGLE_ADOPTION_CSV = Path("/kaggle/input/petfinder-adoption-prediction/train/train.csv")
-LOCAL_ADOPTION_CSV = Path("data/raw/petfinder-adoption-prediction/train/train.csv")
-ADOPTION_CSV = KAGGLE_ADOPTION_CSV if KAGGLE_ADOPTION_CSV.exists() else LOCAL_ADOPTION_CSV
+# Auto-detect Kaggle input directories (supports both /kaggle/input/competitions/... and /kaggle/input/...)
+def _first_existing(*candidates: Path) -> Path:
+    for p in candidates:
+        if p.exists():
+            return p
+    return candidates[-1]
 
-KAGGLE_PAWPULARITY_DIR = Path("/kaggle/input/petfinder-pawpularity-score")
-LOCAL_PAWPULARITY_DIR = Path("data/raw/petfinder-pawpularity-score")
-PAWPULARITY_DIR = KAGGLE_PAWPULARITY_DIR if KAGGLE_PAWPULARITY_DIR.exists() else LOCAL_PAWPULARITY_DIR
+ADOPTION_CSV = _first_existing(
+    Path("/kaggle/input/competitions/petfinder-adoption-prediction/train/train.csv"),
+    Path("/kaggle/input/petfinder-adoption-prediction/train/train.csv"),
+    Path("data/raw/petfinder-adoption-prediction/train/train.csv"),
+)
+ADOPTION_DIR = ADOPTION_CSV.parent.parent
+
+PAWPULARITY_DIR = _first_existing(
+    Path("/kaggle/input/competitions/petfinder-pawpularity-score"),
+    Path("/kaggle/input/petfinder-pawpularity-score"),
+    Path("data/raw/petfinder-pawpularity-score"),
+)
+
+# Auto-detect attached non-pet ("Other") dataset (e.g., Labelled Faces in the Wild)
+NON_PET_DIR = None
+for cand in sorted(Path("/kaggle/input/datasets").glob("*/*")) if Path("/kaggle/input/datasets").exists() else []:
+    if any(k in str(cand).lower() for k in ("lfw", "face", "non_pet", "other")):
+        NON_PET_DIR = cand
+        break
+if NON_PET_DIR is None:
+    for cand in sorted(Path("/kaggle/input").glob("*")) if Path("/kaggle/input").exists() else []:
+        if any(k in str(cand).lower() for k in ("lfw", "face", "non_pet", "other")):
+            NON_PET_DIR = cand
+            break
 
 print("Adoption CSV:", ADOPTION_CSV, "| exists:", ADOPTION_CSV.exists())
 print("Pawpularity Dir:", PAWPULARITY_DIR, "| exists:", PAWPULARITY_DIR.exists())
+print("Non-pet (Other) Dir:", NON_PET_DIR)
             """
         ),
         _md_cell(
@@ -84,6 +108,7 @@ adoption_report = train_adoption_model(
     data_csv=ADOPTION_CSV,
     synthetic_fallback=not ADOPTION_CSV.exists(),
     n_splits=5,
+    use_monotonic=True,
 )
 print(json.dumps(adoption_report, indent=2))
             """
@@ -136,7 +161,10 @@ export to ONNX, apply static QDQ INT8 quantization, and precompute the `<2 MB` c
 vision_report = train_and_export_onnx(
     data_dir=PAWPULARITY_DIR,
     synthetic_fallback=not (PAWPULARITY_DIR / "train.csv").exists(),
-    epochs=2,
+    epochs=4,
+    max_samples=5000,
+    adoption_dir=ADOPTION_DIR if ADOPTION_DIR.exists() else None,
+    non_pet_dir=NON_PET_DIR,
     use_pretrained_backbone=not bool(os.environ.get("PAWLIFT_NO_PRETRAINED")),
 )
 print(json.dumps(vision_report, indent=2))

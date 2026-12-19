@@ -94,8 +94,12 @@ def load_pawpularity_samples(
     max_samples: int = 2000,
     adoption_dir: Path | None = None,
     non_pet_dir: Path | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, str]:
-    """Load Kaggle Pawpularity (+ optional Adoption Prediction Dog/Cat & Other images) or synthetic fallback."""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, str]:
+    """Load Kaggle Pawpularity (+ optional Adoption Prediction Dog/Cat & Other images) or synthetic fallback.
+
+    Returns (x, y_score, y_flags, y_species, has_paw_label, data_source) so auxiliary
+    species datasets never leak imputed constant targets into Pawpularity loss or RMSE.
+    """
     csv_path = data_dir / "train.csv"
     img_dir = data_dir / "train"
     if csv_path.exists() and img_dir.exists():
@@ -103,6 +107,7 @@ def load_pawpularity_samples(
         y_score: list[float] = []
         y_flags: list[list[float]] = []
         y_species: list[int] = []
+        has_paw: list[float] = []
         with csv_path.open("r", encoding="utf-8", newline="") as handle:
             for idx, row in enumerate(csv.DictReader(handle)):
                 if idx >= max_samples:
@@ -117,14 +122,13 @@ def load_pawpularity_samples(
                 # Optional species_label column (0=Dog, 1=Cat, 2=Other), -1 if unlabeled
                 raw_sp = row.get("species_label")
                 y_species.append(int(raw_sp) if raw_sp not in (None, "") else -1)
+                has_paw.append(1.0)
 
         # Optional Adoption Prediction supervision for ground-truth Dog (Type=1->0) and Cat (Type=2->1)
         ad_dir = adoption_dir or (data_dir.parent / "petfinder-adoption-prediction")
         ad_csv = ad_dir / "train" / "train.csv"
         ad_img_dir = ad_dir / "train_images"
         if ad_csv.exists() and ad_img_dir.exists():
-            mean_score = float(np.mean(y_score)) if y_score else 0.38
-            mean_flags = np.mean(np.asarray(y_flags, dtype=np.float32), axis=0).tolist() if y_flags else [0.0] * len(PAWPULARITY_FLAGS)
             added = 0
             with ad_csv.open("r", encoding="utf-8", newline="") as handle:
                 for row in csv.DictReader(handle):
@@ -138,15 +142,15 @@ def load_pawpularity_samples(
                         continue
                     with Image.open(p_img) as im:
                         x_list.append(preprocess_image_nchw(im)[0])
-                    y_score.append(mean_score)
-                    y_flags.append(mean_flags)
+                    # Masked out during Pawpularity regression & flag BCE (has_paw = 0.0)
+                    y_score.append(0.0)
+                    y_flags.append([0.0] * len(PAWPULARITY_FLAGS))
                     y_species.append(0 if sp_type == 1 else 1)
+                    has_paw.append(0.0)
                     added += 1
 
         # Optional non-pet ("Other") images directory (recursively scans subfolders)
         if non_pet_dir is not None and non_pet_dir.exists():
-            mean_score = float(np.mean(y_score)) if y_score else 0.25
-            mean_flags = [0.0] * len(PAWPULARITY_FLAGS)
             other_paths = sorted(
                 p
                 for p in non_pet_dir.rglob("*")
@@ -158,15 +162,18 @@ def load_pawpularity_samples(
                 for p_other in other_paths[: max_samples // 4]:
                     with Image.open(p_other) as im:
                         x_list.append(preprocess_image_nchw(im)[0])
-                    y_score.append(mean_score)
-                    y_flags.append(mean_flags)
+                    # Masked out during Pawpularity regression & flag BCE (has_paw = 0.0)
+                    y_score.append(0.0)
+                    y_flags.append([0.0] * len(PAWPULARITY_FLAGS))
                     y_species.append(2)
+                    has_paw.append(0.0)
 
         return (
             np.asarray(x_list, dtype=np.float32),
             np.asarray(y_score, dtype=np.float32),
             np.asarray(y_flags, dtype=np.float32),
             np.asarray(y_species, dtype=np.int64),
+            np.asarray(has_paw, dtype=np.float32),
             "kaggle_official",
         )
 
@@ -182,6 +189,7 @@ def load_pawpularity_samples(
     y_score = []
     y_flags = []
     y_species = []
+    has_paw = []
     for idx in range(n_synth):
         species_cls = 0 if idx % 10 < 4 else (1 if idx % 10 < 8 else 2)
         flags_vec = [
@@ -218,12 +226,14 @@ def load_pawpularity_samples(
         y_score.append(score / 100.0)
         y_flags.append([float(v) for v in flags_vec])
         y_species.append(species_cls)
+        has_paw.append(1.0)
 
     return (
         np.asarray(x_list, dtype=np.float32),
         np.asarray(y_score, dtype=np.float32),
         np.asarray(y_flags, dtype=np.float32),
         np.asarray(y_species, dtype=np.int64),
+        np.asarray(has_paw, dtype=np.float32),
         "synthetic_kaggle_distribution",
     )
 
@@ -274,7 +284,7 @@ def train_and_export_onnx(
             species_logits = self.species_head(embedding) * 6.0
             return score_0_100.squeeze(-1), flag_logits, embedding, species_logits
 
-    x_np, y_score_np, y_flags_np, y_species_np, data_source = load_pawpularity_samples(
+    x_np, y_score_np, y_flags_np, y_species_np, has_paw_np, data_source = load_pawpularity_samples(
         data_dir=data_dir,
         synthetic_fallback=synthetic_fallback,
         max_samples=max_samples,
@@ -287,12 +297,14 @@ def train_and_export_onnx(
     y_score_np = y_score_np[perm]
     y_flags_np = y_flags_np[perm]
     y_species_np = y_species_np[perm]
+    has_paw_np = has_paw_np[perm]
 
     n_val = max(32, int(0.2 * len(x_np)))
     x_tr, x_va = x_np[:-n_val], x_np[-n_val:]
     s_tr, s_va = y_score_np[:-n_val], y_score_np[-n_val:]
     f_tr, f_va = y_flags_np[:-n_val], y_flags_np[-n_val:]
     sp_tr, sp_va = y_species_np[:-n_val], y_species_np[-n_val:]
+    hp_tr, hp_va = has_paw_np[:-n_val], has_paw_np[-n_val:]
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = PawpularityMobileNetV3(pretrained=use_pretrained_backbone).to(device)
@@ -304,6 +316,7 @@ def train_and_export_onnx(
             torch.from_numpy(s_tr),
             torch.from_numpy(f_tr),
             torch.from_numpy(sp_tr),
+            torch.from_numpy(hp_tr),
         ),
         batch_size=32,
         shuffle=True,
@@ -311,15 +324,24 @@ def train_and_export_onnx(
 
     model.train()
     for _ in range(epochs):
-        for bx, bs, bf, bsp in loader:
-            bx, bs, bf, bsp = bx.to(device), bs.to(device), bf.to(device), bsp.to(device)
+        for bx, bs, bf, bsp, bhp in loader:
+            bx = bx.to(device)
+            bs = bs.to(device)
+            bf = bf.to(device)
+            bsp = bsp.to(device)
+            bhp = bhp.to(device)
             pred_score, pred_flags, _, pred_species = model(bx)
-            loss_reg = F.mse_loss(pred_score / 100.0, bs)
-            loss_cls = F.binary_cross_entropy_with_logits(pred_flags, bf)
+            valid_paw = bhp > 0.5
             valid_sp = bsp >= 0
-            loss = loss_reg + 0.35 * loss_cls
+            loss = torch.tensor(0.0, device=device)
+            if valid_paw.any():
+                loss_reg = F.mse_loss(pred_score[valid_paw] / 100.0, bs[valid_paw])
+                loss_cls = F.binary_cross_entropy_with_logits(pred_flags[valid_paw], bf[valid_paw])
+                loss = loss + loss_reg + 0.35 * loss_cls
             if valid_sp.any():
                 loss = loss + 0.60 * F.cross_entropy(pred_species[valid_sp], bsp[valid_sp])
+            if not (valid_paw.any() or valid_sp.any()):
+                continue
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
@@ -376,8 +398,17 @@ def train_and_export_onnx(
         sess_int8.run(None, {"image": sample})
         single_times.append((time.perf_counter() - ts) * 1000.0)
 
-    val_rmse_int8 = float(np.sqrt(np.mean((int8_scores - s_va * 100.0) ** 2)))
-    quant_mae_delta = float(np.mean(np.abs(fp32_scores - int8_scores)))
+    valid_paw_va = hp_va > 0.5
+    val_rmse_int8 = (
+        float(np.sqrt(np.mean((int8_scores[valid_paw_va] - s_va[valid_paw_va] * 100.0) ** 2)))
+        if valid_paw_va.any()
+        else None
+    )
+    quant_mae_delta = (
+        float(np.mean(np.abs(fp32_scores[valid_paw_va] - int8_scores[valid_paw_va])))
+        if valid_paw_va.any()
+        else float(np.mean(np.abs(fp32_scores - int8_scores)))
+    )
     valid_sp_va = sp_va >= 0
     species_val_acc = (
         float(np.mean(np.argmax(int8_species_logits[valid_sp_va], axis=1) == sp_va[valid_sp_va]))
@@ -389,9 +420,11 @@ def train_and_export_onnx(
         "data_source": data_source,
         "num_train": int(len(x_tr)),
         "num_val": int(len(x_va)),
+        "num_val_pawpularity": int(valid_paw_va.sum()),
+        "num_val_species": int(valid_sp_va.sum()),
         "fp32_onnx_mb": round(FP32_ONNX_PATH.stat().st_size / (1024 * 1024), 3),
         "int8_onnx_mb": round(INT8_ONNX_PATH.stat().st_size / (1024 * 1024), 3),
-        "val_rmse_int8": round(val_rmse_int8, 4),
+        "val_rmse_int8": round(val_rmse_int8, 4) if val_rmse_int8 is not None else None,
         "fp32_vs_int8_mae_delta": round(quant_mae_delta, 4),
         "species_val_acc_int8": round(species_val_acc, 4) if species_val_acc is not None else None,
         "single_image_p50_ms": round(float(np.median(single_times)), 2),

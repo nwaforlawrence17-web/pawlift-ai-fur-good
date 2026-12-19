@@ -182,10 +182,23 @@ def _slice_error_analysis(
     return report
 
 
+def _build_monotone_constraints(n_svd: int = 16) -> list[int]:
+    """Domain-grounded monotonic constraints to prevent Simpson's Paradox counterfactual inversions."""
+    constraints = [0] * (len(NUMERIC_FEATURE_NAMES) + n_svd)
+    pos_features = ("PhotoAmt", "care_completeness", "photo_quality_proxy")
+    neg_features = ("Health",)  # 1=Healthy, 2=Minor Injury, 3=Serious Injury
+    for fname in pos_features:
+        constraints[NUMERIC_FEATURE_NAMES.index(fname)] = 1
+    for fname in neg_features:
+        constraints[NUMERIC_FEATURE_NAMES.index(fname)] = -1
+    return constraints
+
+
 def train_and_export(
     data_csv: Path | None = None,
     synthetic_fallback: bool = False,
     n_splits: int = 5,
+    use_monotonic: bool = True,
 ) -> dict[str, Any]:
     """Run GroupKFold(RescuerID) CV benchmarks and export production LightGBM bundle."""
     target_csv = data_csv or DEFAULT_DATA_PATH
@@ -208,6 +221,9 @@ def train_and_export(
     oof_dummy = np.zeros(len(y), dtype=np.float64)
     oof_ridge = np.zeros(len(y), dtype=np.float64)
     oof_lgbm = np.zeros(len(y), dtype=np.float64)
+    oof_lgbm_mono = np.zeros(len(y), dtype=np.float64)
+
+    monotone_constraints = _build_monotone_constraints(n_svd=16)
 
     lgbm_params = dict(
         n_estimators=140,
@@ -256,12 +272,18 @@ def train_and_export(
         lgbm.fit(x_tr, y[tr_idx])
         oof_lgbm[va_idx] = lgbm.predict_proba(x_va)[:, 1]
 
+        lgbm_mono = LGBMClassifier(**lgbm_params, monotone_constraints=monotone_constraints)
+        lgbm_mono.fit(x_tr, y[tr_idx])
+        oof_lgbm_mono[va_idx] = lgbm_mono.predict_proba(x_va)[:, 1]
+
     benchmarks = {
         "dummy_prior": _compute_metrics(y, oof_dummy),
         "ridge_l2_baseline": _compute_metrics(y, oof_ridge),
         "lightgbm_tabular_text": _compute_metrics(y, oof_lgbm),
+        "lightgbm_monotonic_counterfactual": _compute_metrics(y, oof_lgbm_mono),
     }
-    error_slices = _slice_error_analysis(x_tab, y, oof_lgbm)
+    primary_oof = oof_lgbm_mono if use_monotonic else oof_lgbm
+    error_slices = _slice_error_analysis(x_tab, y, primary_oof)
 
     # Fit final production bundle on full dataset
     final_tfidf = TfidfVectorizer(max_features=200, ngram_range=(1, 2), min_df=2)
@@ -269,7 +291,10 @@ def train_and_export(
     x_full_svd = final_svd.fit_transform(final_tfidf.fit_transform(descriptions)).astype(np.float32)
     x_full = np.hstack([x_tab, x_full_svd])
 
-    final_model = LGBMClassifier(**lgbm_params)
+    final_params = dict(lgbm_params)
+    if use_monotonic:
+        final_params["monotone_constraints"] = monotone_constraints
+    final_model = LGBMClassifier(**final_params)
     final_model.fit(x_full, y)
 
     ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -279,6 +304,7 @@ def train_and_export(
         "svd": final_svd,
         "numeric_feature_names": list(NUMERIC_FEATURE_NAMES),
         "data_source": data_source,
+        "use_monotonic": bool(use_monotonic),
         "target_definition": "Adopted within 30 days (AdoptionSpeed <= 2)",
     }
     joblib.dump(bundle, ARTIFACT_PATH, compress=3)
@@ -288,6 +314,7 @@ def train_and_export(
         "num_samples": int(len(y)),
         "num_rescuer_groups": int(len(set(groups.tolist()))),
         "cv_strategy": f"{n_splits}-fold GroupKFold(RescuerID)",
+        "exported_model": "lightgbm_monotonic_counterfactual" if use_monotonic else "lightgbm_tabular_text",
         "benchmarks": benchmarks,
         "error_analysis_slices": error_slices,
         "artifact_size_mb": round(ARTIFACT_PATH.stat().st_size / (1024 * 1024), 4),
