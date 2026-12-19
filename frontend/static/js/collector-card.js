@@ -68,15 +68,17 @@ window.PawLiftCard = (() => {
     ctx.fillText("AI FUR GOOD · CPU PAWSCORE EDITION", 48, 106);
 
     // PawScore badge top-right
-    drawRoundedRect(ctx, W - 186, 42, 138, 76, 18);
+    drawRoundedRect(ctx, W - 186, 36, 138, 86, 18);
     ctx.fillStyle = "#10b981";
     ctx.fill();
     ctx.fillStyle = "#06281e";
     ctx.font = "bold 14px system-ui, -apple-system, sans-serif";
-    ctx.fillText("PAWSCORE", W - 154, 66);
-    ctx.font = "bold 34px system-ui, -apple-system, sans-serif";
+    ctx.fillText("PAWSCORE", W - 154, 58);
+    ctx.font = "bold 32px system-ui, -apple-system, sans-serif";
     const scoreText = `${Math.round(payload.pawpularity_display)}/100`;
-    ctx.fillText(scoreText, W - 170, 104);
+    ctx.fillText(scoreText, W - 170, 92);
+    ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+    ctx.fillText("PETFINDER AVG ~38", W - 170, 111);
 
     // Pet Portrait container
     const imgX = 48;

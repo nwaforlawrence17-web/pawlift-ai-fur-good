@@ -49,33 +49,65 @@ def _draw_pet_portrait(species: int, idx: int, out_path: Path) -> None:
 
     if species == 1:
         # Floppy dog ears
-        draw.ellipse([54, 92, 114, 210], fill=ear_color)
-        draw.ellipse([206, 92, 266, 210], fill=ear_color)
+        draw.ellipse([48, 92, 114, 218], fill=ear_color)
+        draw.ellipse([206, 92, 272, 218], fill=ear_color)
     else:
-        # Pointed cat ears
-        draw.polygon([(78, 125), (94, 48), (144, 102)], fill=ear_color)
-        draw.polygon([(242, 125), (226, 48), (176, 102)], fill=ear_color)
-        draw.polygon([(92, 114), (100, 66), (132, 100)], fill=(244, 180, 190))
-        draw.polygon([(228, 114), (220, 66), (188, 100)], fill=(244, 180, 190))
+        # Tall sleek pointed cat ears tilted slightly outward
+        draw.polygon([(80, 134), (72, 34), (140, 96)], fill=ear_color)
+        draw.polygon([(240, 134), (248, 34), (180, 96)], fill=ear_color)
+        draw.polygon([(92, 120), (88, 54), (130, 96)], fill=(244, 180, 190))
+        draw.polygon([(228, 120), (232, 54), (190, 96)], fill=(244, 180, 190))
 
     # Shoulders & head
-    draw.ellipse([88, 206, 232, 314], fill=coat)
-    draw.ellipse([78, 78, 242, 238], fill=coat)
-
-    # Muzzle
-    draw.ellipse([118, 154, 202, 218], fill=muzzle)
+    draw.ellipse([90, 206, 230, 314], fill=coat)
+    if species == 1:
+        draw.ellipse([78, 78, 242, 238], fill=coat)
+        # Lighter dog muzzle
+        draw.ellipse([114, 152, 206, 220], fill=muzzle)
+    else:
+        # Slightly wider tapered feline face
+        draw.ellipse([74, 86, 246, 230], fill=coat)
+        draw.polygon([(92, 184), (160, 236), (228, 184), (206, 156), (114, 156)], fill=coat)
+        # Subtle tabby forehead stripes
+        stripe_color = tuple(max(20, c - 42) for c in coat)
+        draw.line([(160, 94), (160, 118)], fill=stripe_color, width=5)
+        draw.line([(138, 99), (146, 121)], fill=stripe_color, width=4)
+        draw.line([(182, 99), (174, 121)], fill=stripe_color, width=4)
+        # Soft cat chin/whisker pads
+        draw.ellipse([126, 168, 162, 198], fill=muzzle)
+        draw.ellipse([158, 168, 194, 198], fill=muzzle)
 
     # Clear bright eyes
-    for ex in (122, 184):
-        draw.ellipse([ex, 124, ex + 22, 148], fill=(28, 25, 23))
-        draw.ellipse([ex + 6, 129, ex + 13, 136], fill=(255, 255, 255))
-
-    # Nose & smile
     if species == 1:
-        draw.ellipse([146, 162, 174, 182], fill=(35, 30, 30))
+        for ex in (122, 184):
+            draw.ellipse([ex, 124, ex + 22, 148], fill=(28, 25, 23))
+            draw.ellipse([ex + 6, 129, ex + 13, 136], fill=(255, 255, 255))
     else:
-        draw.polygon([(150, 166), (170, 166), (160, 178)], fill=(225, 120, 140))
-    draw.arc([140, 178, 180, 200], start=15, end=165, fill=(60, 45, 40), width=3)
+        # Expressive almond cat eyes with vertical slit pupils
+        iris = (74, 222, 128) if idx % 2 == 0 else (245, 190, 66)
+        for ex in (110, 178):
+            draw.ellipse([ex, 124, ex + 32, 150], fill=iris, outline=(35, 30, 30), width=2)
+            draw.ellipse([ex + 12, 126, ex + 20, 148], fill=(22, 22, 26))
+            draw.ellipse([ex + 15, 130, ex + 20, 136], fill=(255, 255, 255))
+
+    # Nose, mouth & whiskers
+    if species == 1:
+        draw.ellipse([144, 160, 176, 182], fill=(35, 30, 30))
+        draw.ellipse([152, 164, 160, 170], fill=(120, 115, 115))
+        draw.arc([136, 178, 184, 202], start=15, end=165, fill=(60, 45, 40), width=3)
+        # Cute little pink dog tongue peeking out
+        draw.pieslice([150, 192, 170, 214], start=0, end=180, fill=(244, 114, 130))
+    else:
+        # Small pink cat triangle nose + delicate "w" mouth
+        draw.polygon([(151, 164), (169, 164), (160, 176)], fill=(235, 120, 142))
+        draw.line([(160, 176), (160, 183)], fill=(65, 45, 42), width=2)
+        draw.arc([142, 176, 160, 192], start=15, end=170, fill=(65, 45, 42), width=3)
+        draw.arc([160, 176, 178, 192], start=10, end=165, fill=(65, 45, 42), width=3)
+        # Crisp cat whiskers (3 per cheek)
+        whisker = (255, 252, 246)
+        for wy_off, dy in ((-4, -8), (4, 0), (12, 8)):
+            draw.line([(132, 178 + wy_off), (68, 174 + wy_off + dy)], fill=whisker, width=3)
+            draw.line([(188, 178 + wy_off), (252, 174 + wy_off + dy)], fill=whisker, width=3)
 
     # Collar tag
     collar = (234, 88, 12) if species == 1 else (13, 148, 136)
